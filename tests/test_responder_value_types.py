@@ -118,6 +118,29 @@ EDGES_RECORDING = f"""\
 """
 
 
+# net-snmp's Opaque Float in both forms a recording may hold it in, side by
+# side: the hex one and the escaped one `--escaped-strings` writes. Kept out
+# of VALUES, whose every request has an answer of the engine recorded.
+FLOATS = "1.3.6.1.4.1.2021.10.1.6"
+
+FLOATS_RECORDING = rf"""{FLOATS}.1|68x|9f78043f666666
+{FLOATS}.2|68e|\x9fx\x04?fff
+{FLOATS}.3|68x|9f78043ee147ae
+{FLOATS}.4|68e|\x9fx\x04>\xe1G\xae
+"""
+
+# what each of them has to be served as: 0.9, 0.9, 0.44, 0.44
+FLOATS_SERVED = [
+    (f"{FLOATS}.{n}", encoder.encode(rfc1902.Opaque(bytes.fromhex(payload))))
+    for n, payload in [
+        (1, "9f78043f666666"),
+        (2, "9f78043f666666"),
+        (3, "9f78043ee147ae"),
+        (4, "9f78043ee147ae"),
+    ]
+]
+
+
 def message(version, pdu_type, oids, repetitions=0, community="types"):
     return snmp_messages.message(version, pdu_type, oids, community, repetitions)
 
@@ -133,6 +156,7 @@ def responders(tmp_path_factory, responder_process):
     data = tmp_path_factory.mktemp("data")
     (data / "types.snmprec").write_text(RECORDING, encoding="utf-8")
     (data / "edges.snmprec").write_text(EDGES_RECORDING)
+    (data / "floats.snmprec").write_text(FLOATS_RECORDING)
 
     with responder_process(
         f"--data-dir={data}",
@@ -364,3 +388,22 @@ def test_v3_answers_the_end_and_the_exceptions_as_v2c_does(responders):
         assert both_v3(responders, pdu_type, oids, context="edges") == ask_edges(
             V2C, pdu_type, oids
         )
+
+
+@pytest.mark.parametrize("version", [V1, V2C], ids=["v1", "v2c"])
+def test_opaque_float_is_served_alike_from_hex_and_escaped(responders, version):
+    oids = [oid for oid, _ in FLOATS_SERVED]
+
+    response = ask(PORT, message(version, "GetRequestPDU", oids, community="floats"))
+
+    assert answer(response) == (0, 0, FLOATS_SERVED)
+
+
+def test_v3_opaque_float_is_served_alike_from_hex_and_escaped(responders):
+    oids = [oid for oid, _ in FLOATS_SERVED]
+
+    assert both_v3(responders, "GetRequestPDU", oids, context="floats") == (
+        0,
+        0,
+        FLOATS_SERVED,
+    )

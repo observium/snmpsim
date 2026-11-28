@@ -47,6 +47,79 @@ def test_walk_values_wrapped_onto_several_lines_are_converted(
     assert "broken 0" in capsys.readouterr().err
 
 
+# laLoadFloat of a net-snmp agent: what snmpwalk printed, and the records the
+# hex and the escaped conversion make of it
+LOAD_WALK = (
+    b".1.3.6.1.4.1.2021.10.1.6.1 = Opaque: Float: 0.900000\n"
+    b".1.3.6.1.4.1.2021.10.1.6.2 = Opaque: Float: 0.780000\n"
+    b".1.3.6.1.4.1.2021.10.1.6.3 = Opaque: Float: 0.440000\n"
+)
+
+LOAD_HEX = [
+    b"1.3.6.1.4.1.2021.10.1.6.1|68x|9f78043f666666",
+    b"1.3.6.1.4.1.2021.10.1.6.2|68x|9f78043f47ae14",
+    b"1.3.6.1.4.1.2021.10.1.6.3|68x|9f78043ee147ae",
+]
+
+LOAD_ESCAPED = [
+    rb"1.3.6.1.4.1.2021.10.1.6.1|68e|\x9fx\x04?fff",
+    rb"1.3.6.1.4.1.2021.10.1.6.2|68e|\x9fx\x04?G\xae\x14",
+    rb"1.3.6.1.4.1.2021.10.1.6.3|68e|\x9fx\x04>\xe1G\xae",
+]
+
+
+@pytest.mark.parametrize(
+    "options, records",
+    [((), LOAD_HEX), (("--escaped-strings",), LOAD_ESCAPED)],
+    ids=["hex", "escaped"],
+)
+def test_walk_opaque_floats_are_converted(
+    tmp_path, monkeypatch, capsys, options, records
+):
+    source = tmp_path / "agent.snmpwalk"
+    source.write_bytes(LOAD_WALK)
+    target = tmp_path / "agent.snmprec"
+
+    status = manage_records(
+        monkeypatch,
+        "--source-record-type=snmpwalk",
+        f"--input-file={source}",
+        f"--output-file={target}",
+        *options,
+    )
+
+    assert not status
+    assert target.read_bytes().splitlines() == records
+    assert "broken 0," in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "source_records, options, records",
+    [
+        (LOAD_HEX, ("--escaped-strings",), LOAD_ESCAPED),
+        (LOAD_ESCAPED, (), LOAD_HEX),
+    ],
+    ids=["hex-to-escaped", "escaped-to-hex"],
+)
+def test_opaque_floats_change_form_unharmed(
+    tmp_path, monkeypatch, capsys, source_records, options, records
+):
+    source = tmp_path / "agent.snmprec"
+    source.write_bytes(b"\n".join(source_records) + b"\n")
+    target = tmp_path / "converted.snmprec"
+
+    status = manage_records(
+        monkeypatch,
+        f"--input-file={source}",
+        f"--output-file={target}",
+        *options,
+    )
+
+    assert not status
+    assert target.read_bytes().splitlines() == records
+    assert "broken 0," in capsys.readouterr().err
+
+
 def test_walk_is_converted_from_a_pipe(tmp_path, monkeypatch, capsys):
     # --input-file=/dev/stdin, or a shell's <(...), is a file that cannot seek
     text = b"first\nsecond"

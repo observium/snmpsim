@@ -1,5 +1,6 @@
 import io
 import os
+import struct
 import time
 
 import pytest
@@ -58,6 +59,83 @@ def test_opaque_float_survives_the_snmprec_round_trip():
     oid, value = SnmprecRecord().evaluate(record.encode() + b"\n")
 
     assert bytes(value) == bytes.fromhex("9f780442c80000")
+
+
+def walk_to_escaped_snmprec(line):
+    """Convert a line the way `snmpsim-manage-records --escaped-strings` does."""
+    oid, value = WalkRecord().evaluate(line.encode())
+    # not stripped: a trailing space would be part of the value
+    return SnmprecRecord().format(oid, value, nohex=True).decode().rstrip("\n")
+
+
+# laLoadFloat of a net-snmp agent, as snmpwalk printed it, and what both
+# forms of .snmprec make of it; upstream 1.2.1 wrote all three as `68e|\t\x00`,
+# an empty BER Real
+LOAD_FLOATS = [
+    ("1", "0.900000", "9f78043f666666", r"\x9fx\x04?fff"),
+    ("2", "0.780000", "9f78043f47ae14", r"\x9fx\x04?G\xae\x14"),
+    ("3", "0.440000", "9f78043ee147ae", r"\x9fx\x04>\xe1G\xae"),
+]
+
+LOAD_FLOAT_IDS = ["0.9", "0.78", "0.44"]
+
+
+@pytest.mark.parametrize("index, text, hexed, escaped", LOAD_FLOATS, ids=LOAD_FLOAT_IDS)
+def test_opaque_float_is_written_in_hex(index, text, hexed, escaped):
+    oid = f"1.3.6.1.4.1.2021.10.1.6.{index}"
+
+    record = walk_to_snmprec(f".{oid} = Opaque: Float: {text}")
+
+    assert record == f"{oid}|68x|{hexed}"
+
+
+@pytest.mark.parametrize("index, text, hexed, escaped", LOAD_FLOATS, ids=LOAD_FLOAT_IDS)
+def test_opaque_float_is_written_escaped(index, text, hexed, escaped):
+    oid = f"1.3.6.1.4.1.2021.10.1.6.{index}"
+
+    record = walk_to_escaped_snmprec(f".{oid} = Opaque: Float: {text}")
+
+    assert record == f"{oid}|68e|{escaped}"
+
+
+@pytest.mark.parametrize("index, text, hexed, escaped", LOAD_FLOATS, ids=LOAD_FLOAT_IDS)
+def test_both_forms_of_an_opaque_float_read_back_as_its_octets(
+    index, text, hexed, escaped
+):
+    oid = f"1.3.6.1.4.1.2021.10.1.6.{index}"
+
+    for record in f"{oid}|68x|{hexed}", f"{oid}|68e|{escaped}":
+        _, value = SnmprecRecord().evaluate(record.encode() + b"\n")
+
+        assert bytes(value) == bytes.fromhex(hexed)
+
+
+@pytest.mark.parametrize(
+    "octets",
+    [
+        # 12.5: a hex digit right after an \x escape
+        b"\x9f\x78\x04" + struct.pack(">f", 12.5),
+        # a backslash, both quotes and a pipe
+        b"\x9f\x78\x04\x5c\x27\x22\x7c",
+        # a trailing space
+        b"\x9f\x78\x04\x3f\x66\x66\x20",
+        # a Double, sub-tag 9f79
+        b"\x9f\x79\x08" + struct.pack(">d", 1.5),
+    ],
+    ids=["hex-digit-after-escape", "backslash-quotes-pipe", "trailing-space", "double"],
+)
+def test_opaque_written_either_way_reads_back_alike(octets):
+    value = SnmprecRecord.grammar.TAG_MAP["68"](octets)
+
+    for nohex in False, True:
+        line = SnmprecRecord().format(OID, value, nohex=nohex)
+
+        # each form really is the one asked for
+        assert (b"|68e|" if nohex else b"|68x|") in line
+
+        _, read = SnmprecRecord().evaluate(line)
+
+        assert bytes(read) == octets, line
 
 
 SYSNAME = "1.3.6.1.2.1.1.5.0"
