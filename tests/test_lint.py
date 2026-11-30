@@ -66,3 +66,88 @@ def test_lint_reports_out_of_range_values(monkeypatch, capsys):
         "public.snmprec:3: WARNING: value 4294967295 is outside the Integer32 "
         "range -2147483648..2147483647, served as recorded" in out
     )
+
+
+def test_lint_reports_a_real_inside_an_opaque(monkeypatch, capsys, tmp_path):
+    data_file = tmp_path / "public.snmprec"
+    data_file.write_text(
+        # REAL 0, written escaped: what the old walk conversion made of 0.900000
+        "1.3.6.1.4.1.2021.10.1.6.1|68e|\\t\\x00\n"
+        # REAL 0.49, written in hex
+        "1.3.6.1.4.1.2021.10.1.6.2|68x|0906033439452d32\n"
+        # REAL 1.529297, escaped
+        "1.3.6.1.4.1.2021.10.1.6.3|68e|\\t\\x0b\\x031529297E-6\n"
+    )
+
+    assert run_lint(monkeypatch, str(data_file)) == 0
+    assert run_lint(monkeypatch, "--strict", str(data_file)) == 1
+
+    out = capsys.readouterr().out
+
+    for line_no, number in (1, "0"), (2, "0.49"), (3, "1.529297"):
+        assert (
+            "public.snmprec:%d: WARNING: Opaque holds a BER REAL, %s, which "
+            "net-snmp does not read as an Opaque Float, served as recorded"
+            % (line_no, number)
+        ) in out
+
+
+def test_lint_tells_any_real_inside_an_opaque(monkeypatch, capsys, tmp_path):
+    reals = [
+        # the special values of X.690 8.5.9
+        ("090140", "inf"),
+        ("090141", "-inf"),
+        ("090142", "nan"),
+        ("090143", "-0"),
+        # the same with a long form length
+        ("09810142", "nan"),
+        ("09810143", "-0"),
+        # beyond a float: 1 * 2**1024, a 3-octet exponent, 500 decimal digits
+        ("090481040001", "too large for a float"),
+        ("0906820fffffff01", "too large for a float"),
+        ("098201f501" + "31" * 500, "too large for a float"),
+        # decimal REALs 1E400 and -1E400, which a float makes infinite
+        ("0906033145343030", "too large for a float"),
+        ("0907032d3145343030", "too large for a float"),
+    ]
+    data_file = tmp_path / "public.snmprec"
+    data_file.write_text(
+        "".join(
+            "1.3.6.1.4.1.2021.10.1.6.%d|68x|%s\n" % (index, octets)
+            for index, (octets, _) in enumerate(reals, 1)
+        )
+    )
+
+    assert run_lint(monkeypatch, str(data_file)) == 0
+
+    out = capsys.readouterr().out
+
+    assert out.count("WARNING: Opaque holds a BER REAL") == len(reals)
+
+    for line_no, (_, number) in enumerate(reals, 1):
+        warning = "public.snmprec:%d: WARNING: Opaque holds a BER REAL, %s,"
+        assert warning % (line_no, number) in out
+
+
+def test_lint_accepts_opaque_floats_and_other_payloads(monkeypatch, capsys, tmp_path):
+    data_file = tmp_path / "public.snmprec"
+    data_file.write_text(
+        # net-snmp's Opaque Float 0.9, in hex and escaped
+        "1.3.6.1.4.1.2021.10.1.6.1|68x|9f78043f666666\n"
+        "1.3.6.1.4.1.2021.10.1.6.2|68e|\\x9fx\\x04?fff\n"
+        # an Opaque Double, Counter64 and UInt64
+        "1.3.6.1.4.1.2021.10.1.6.3|68x|9f79083feccccccccccccd\n"
+        "1.3.6.1.4.1.2021.10.1.6.4|68x|9f760101\n"
+        "1.3.6.1.4.1.2021.10.1.6.5|68x|9f7b0101\n"
+        # raw octets, empty, text
+        "1.3.6.1.4.1.2021.10.1.6.6|68x|0a0b0c0d\n"
+        "1.3.6.1.4.1.2021.10.1.6.7|68|\n"
+        "1.3.6.1.4.1.2021.10.1.6.8|68|some text\n"
+        # a REAL tag with the octets after it not a REAL of that length
+        "1.3.6.1.4.1.2021.10.1.6.9|68x|09\n"
+        "1.3.6.1.4.1.2021.10.1.6.10|68x|090600\n"
+        "1.3.6.1.4.1.2021.10.1.6.11|68x|0900ff\n"
+    )
+
+    assert run_lint(monkeypatch, "--strict", str(data_file)) == 0
+    assert "WARNING" not in capsys.readouterr().out

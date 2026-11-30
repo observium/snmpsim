@@ -7,11 +7,14 @@
 # SNMP simulation data validation tool
 #
 import argparse
+import math
 import os
 import sys
 
+from pyasn1.codec.ber import decoder
 from pyasn1.codec.ber import encoder
 from pyasn1.type import univ
+from pysnmp.proto import rfc1902
 
 from snmpsim import utils
 from snmpsim.grammar import unconstrained
@@ -48,6 +51,48 @@ def get_record_type(path):
     for ext in sorted(RECORD_TYPES, key=len, reverse=True):
         if path.endswith(os.path.extsep + ext):
             return RECORD_TYPES[ext]
+
+
+def opaque_real(octets):
+    """The number of a BER REAL making up the whole of an Opaque, else `None`
+
+    net-snmp wraps a float in an Opaque as its own tag, 9f 78, and four
+    octets of IEEE 754. snmpsim's walk conversion before 2026.11.1 wrote a
+    BER REAL instead, which net-snmp shows as bare octets, and made it of the
+    walk text with the "Float: " prefix cut off twice: 0 of 0.900000.
+    """
+    if octets[:1] != b"\x09":
+        return None
+
+    try:
+        real, rest = decoder.decode(octets, asn1Spec=univ.Real())
+
+    except Exception:
+        return None
+
+    if rest:
+        return None
+
+    # X.690 8.5.9 special values, two of which pyasn1 decodes as infinities
+    special = {b"\x40": "inf", b"\x41": "-inf", b"\x42": "nan", b"\x43": "-0"}
+
+    length = octets[1]
+    contents = octets[2 + (length & 0x7F if length & 0x80 else 0) :]
+
+    if contents in special:
+        return special[contents]
+
+    try:
+        number = float(real)
+
+    except (OverflowError, ValueError):
+        number = math.inf
+
+    if math.isinf(number):
+        # an infinity not told as one, a decimal REAL beyond a float among them
+        return "too large for a float"
+
+    return "%.15g" % number
 
 
 def check_record(parser, line):
@@ -90,6 +135,18 @@ def check_record(parser, line):
                 % (val.prettyPrint(), val.__class__.__name__, limits[0], limits[1]),
             )
         ]
+
+    if isinstance(val, rfc1902.Opaque):
+        number = opaque_real(val.asOctets())
+
+        if number is not None:
+            return [
+                (
+                    WARNING,
+                    "Opaque holds a BER REAL, %s, which net-snmp does not read "
+                    "as an Opaque Float, served as recorded" % number,
+                )
+            ]
 
     if isinstance(val, univ.ObjectIdentifier):
         served = val.prettyPrint()

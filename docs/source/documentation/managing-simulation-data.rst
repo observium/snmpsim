@@ -248,6 +248,15 @@ record and hiding what the device does - the same goes for *Counter32*,
 maximum. Note that a manager built on pyasn1, pysnmp among them, refuses to
 decode such a value, while net-snmp reads it back as the device sent it.
 
+A warning is given too for an Opaque that holds a BER REAL. net-snmp
+wraps a float in an Opaque as a tag of its own, *9f78*, followed by four
+octets of IEEE 754 single precision, and shows an Opaque holding a REAL as
+bare octets rather than as a Float. That is how the walk conversion of
+snmpsim before 2026.11.1 recorded *Opaque: Float* values, and it made the
+number of what was left of the walk text after cutting the *Float:* prefix
+off twice, so that *0.900000* was recorded as *0*. The warning gives the
+number the REAL holds; convert the walk again if it is still there.
+
 Records reported as errors cannot be served at all. Such a record is
 answered with *noSuchInstance* on GET, and is stepped over on GETNEXT and
 GETBULK, so that a single broken record does not truncate the walk of

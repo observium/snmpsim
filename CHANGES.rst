@@ -33,6 +33,13 @@ Changes carried by snmpsim-ng.
   variable that has a value, and a GET of an endOfMibView answered with
   noSuchInstance. They sent them as they were, which stopped a manager's
   walk of the subtree at the first. ``redis`` still sends them.
+- Made ``snmpsim-lint-records`` warn of an Opaque holding a BER REAL, the
+  way the walk conversion before 2026.11.1 recorded ``Opaque: Float``.
+  net-snmp reads an Opaque Float as its own sub-tag, ``9f78``, and four
+  octets of IEEE 754, and shows such a record as bare octets; and the
+  number in it may be what the conversion made of the walk text with its
+  ``Float:`` prefix cut off twice, ``0`` of ``0.900000``. The warning gives
+  the number the REAL holds, and the record is served as recorded.
 - Ran the test suite on macOS again, on Python 3.10 and 3.15, in a
   workflow of its own (``macos.yml``) for each release tag and by hand.
   GitHub's macOS runners are scarce, and in the workflow of every push a
