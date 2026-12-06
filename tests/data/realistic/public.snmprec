@@ -1,0 +1,10 @@
+1.3.6.1.4.1.99999.7.1.0|67:realistic|kind=counter,initial=1000,rate=100,bits=32
+1.3.6.1.4.1.99999.7.2.1|65:realistic|kind=counter,initial=4545188584124,rate=118750000.0,bits=32,phase=0.2
+1.3.6.1.4.1.99999.7.2.2|70:realistic|kind=counter,initial=4545188584124,rate=118750000.0,bits=64,phase=0.2
+1.3.6.1.4.1.99999.7.3.1|2:realistic|kind=wave,base=33.7,amplitude=1.18,multiplier=0.1,phase=4.8
+1.3.6.1.4.1.99999.7.3.2|66:realistic|kind=wave,base=100,amplitude=0,multiplier=1.0,phase=0
+1.3.6.1.4.1.99999.7.4.1|2:realistic|kind=pdu,quantity=voltage,index=0,multiplier=0.001,value=235409
+1.3.6.1.4.1.99999.7.4.2|2:realistic|kind=pdu,quantity=current,index=1,multiplier=0.001,value=0
+1.3.6.1.4.1.99999.7.5.1|2:realistic|kind=ups,quantity=voltage,index=1,side=output,multiplier=1.0,line_voltage=1
+1.3.6.1.4.1.99999.7.6.1|2:realistic|kind=tide,base=1
+1.3.6.1.4.1.99999.7.7.0|4|last

@@ -139,6 +139,9 @@ The following variation modules are shipped with SNMP Simulator:
 
 * The :ref:`numeric <variate-numeric>` module produces a non-decreasing
   sequence of integers over time
+* The :ref:`realistic <variate-realistic>` module serves counters, sensors and
+  power readings that move as those of a working device do, and are the same
+  after a restart
 * The :ref:`notification <variate-notification>` module sends SNMP TRAP/INFORM
   messages to distant SNMP entity
 * The :ref:`writecache <variate-writecache>` module accepts and stores (in memory/file)
@@ -278,6 +281,149 @@ on 127.0.0.1:1611 it can be seen in action:
 
 The ``numeric`` module can be used for simulating ``INTEGER``, ``Counter32``,
 ``Counter64``, ``Gauge32``, ``TimeTicks`` objects.
+
+.. _variate-realistic:
+
+Realistic Module
+++++++++++++++++
+
+The realistic module makes a recording look like a device at work: counters
+that grow at a rate, sensors that swing around a value, and the electrical
+readings of a PDU or a UPS that stay true to each other while they move.
+
+What it serves is a function of the wall clock and of nothing else. It keeps
+no state between requests, and the clock is read in whole seconds, so the
+32-bit and the 64-bit counter of one interface agree unless a second ends
+between the two, and a restarted simulator goes on from where the old one would have been: a
+counter does not start over, and a manager sees no reset. That is where it
+differs from the ``numeric`` module, which counts from the start of the
+simulator unless told otherwise, and keeps a cumulative value in memory.
+
+The ``.snmprec`` value field holds comma-separated key=value parameters. The
+``kind`` is required, and says which of the others apply; a parameter the
+kind does not have is an error, so that a misspelt one is not taken for one
+left out. The type of the
+record is one of ``2`` (Integer32), ``65`` (Counter32), ``66`` (Gauge32),
+``67`` (TimeTicks) and ``70`` (Counter64); a value that does not fit the type
+is served as the nearest one that does.
+
+``kind=counter`` grows from the epoch, 2026-01-01 00:00:00 UTC unless the
+module options say otherwise:
+
+* ``initial`` - the value at the epoch, not below zero. Default is ``0``.
+* ``rate`` - how much is added each second. Default is ``0``.
+* ``bits`` - ``32`` or ``64``: the counter starts over past that many bits.
+  Default is what the type holds, which is also the most it can be. The
+  32-bit counter of a pair is the 64-bit one with the same ``initial`` and
+  ``rate``, and ``bits=32``.
+* ``phase`` - radians. With it the rate swings 30% around ``rate``, once a
+  day, starting from this phase; the counter never goes back, and over a
+  whole day it grows by as much as it would have without. The ``period``
+  option does not reach counters: one whose swing changed its length would
+  land somewhere else, behind where a manager last saw it as likely as not. Counters with
+  the same phase keep the ratio of their rates at every moment. Without it
+  the counter grows evenly, as ``sysUpTime`` should: ``rate=100``.
+
+``kind=wave`` is a sensor:
+
+* ``base`` - the value it swings around, in the unit of the sensor. Required.
+* ``amplitude`` - how far it gets from ``base``, in the same unit. Default
+  is ``0``: a constant.
+* ``multiplier`` - what one unit of the served integer is worth: ``0.1`` for
+  a temperature served in tenths of a degree. The integer served is the
+  value divided by it, rounded, a half upwards. Default is ``1``.
+* ``phase`` - radians, so that sensors do not all move together. Default
+  is ``0``.
+* ``period`` - seconds one swing takes, for this record only, a second at
+  the least. Default is the period of the module.
+
+The swing is a sine over the period with a smaller and faster one on top,
+which together stay within the amplitude.
+
+``kind=pdu`` and ``kind=ups`` are the readings of a power device:
+
+* ``quantity`` - one of ``voltage``, ``current``, ``power`` (W), ``apower``
+  (VA), ``rpower`` (VAR), ``powerfactor``, ``crestfactor`` and ``frequency``.
+  Required.
+* ``value`` - the reading as the device served it, the integer of the
+  recording. The module moves it the way its quantity moves: the load of the
+  device swings by 5% and its voltage by 1%, a current follows the load, a
+  voltage the voltage, the three powers both, the frequency swings by 0.1%,
+  and the power factor and the crest factor stay. The voltage at the
+  ``output`` of a UPS is the one it makes, and swings by 0.2% only. All the
+  records of a recording move together, so the input of a PDU stays the sum
+  of its outlets, an apparent power stays the voltage times the current -
+  as near as whole numbers let them, each reading being rounded by itself -
+  and an outlet that had no load has none.
+* ``multiplier`` - as for a wave. Used when there is no ``value``.
+* ``index`` - with ``kind=ups``, the phase, ``1`` to ``3``, or ``0`` for the
+  unit as a whole. Default is ``0``.
+* ``side`` - with ``kind=ups``, one of ``main``, ``bypass`` and ``output``.
+  Default is ``output``.
+* ``line_voltage`` - with ``kind=ups``, ``1`` for a voltage between two
+  phases, the square root of three times the voltage of a phase. It tells
+  the model what to serve; a ``value`` is of the kind it was recorded as.
+
+Without a ``value`` the reading comes from a model. A ``pdu`` has 230 V at
+50 Hz and no load: what its outlets carry is not something to make up, so
+give the records their ``value``. A ``ups`` is a three-phase unit which
+supplies 66 kVA at a power factor of 0.7, a third of 200 kVA, not quite
+evenly over its phases at 230 V and 50 Hz, takes that and its losses from
+the mains at a power factor of 0.99, and reports the same on its bypass.
+It has no crest factor to give, and serves ``0`` for one.
+
+The module takes these comma-separated key:value options:
+
+* ``static`` - with ``static:1`` (or ``yes``, ``on``, ``true``) time stands
+  still: a counter is its
+  ``initial``, a wave its ``base``, a power reading its ``value`` or what the
+  model centres on. The answers are then the same on every request, which is
+  what a test that compares them needs.
+* ``epoch`` - the moment counters grow from, in seconds of UNIX time. Moving
+  it moves every counter: do it before a manager starts polling, not after.
+* ``period`` - seconds the slow swing of a sensor or a power reading takes.
+  Default is ``86400``, a day; with a few minutes instead, two walks a
+  minute apart show every sensor moving. Counters take no notice of it.
+
+Options are applied all of them or none: when one is not understood, the
+start of the log says so, and no record of the module is served until the
+options are put right, rather than served moving when ``static`` was asked
+for.
+
+.. code-block:: bash
+
+    $ snmpsim-command-responder --variation-module-options=realistic:static:1
+
+A record the module cannot make sense of - an unknown ``kind``, a required
+parameter left out, a type that is not a number - is reported in the log
+each time it is asked for, and is answered as a variable that is not there.
+
+Examples
+~~~~~~~~
+
+.. code-block:: bash
+
+    # sysUpTime
+    1.3.6.1.2.1.1.3.0|67:realistic|kind=counter,initial=7409958,rate=100,bits=32
+
+    # a manager may take the uptime from hrSystemUptime or snmpEngineTime
+    # instead: left as recorded, it stands still, and the moment the device
+    # was last booted moves on with every poll
+    1.3.6.1.2.1.25.1.1.0|67:realistic|kind=counter,initial=7411144,rate=100,bits=32
+    1.3.6.1.6.3.10.2.1.3.0|2:realistic|kind=counter,initial=74155,rate=1
+
+    # ifInOctets and ifHCInOctets of one interface
+    1.3.6.1.2.1.2.2.1.10.1|65:realistic|kind=counter,initial=4545188584124,rate=118750000.0,bits=32,phase=0.2
+    1.3.6.1.2.1.31.1.1.1.6.1|70:realistic|kind=counter,initial=4545188584124,rate=118750000.0,bits=64,phase=0.2
+
+    # entPhySensorValue: 33.7 degrees, served in tenths
+    1.3.6.1.2.1.99.1.1.1.4.100006001|2:realistic|kind=wave,base=33.7,amplitude=1.18,multiplier=0.1,phase=4.8
+
+    # the current of a PDU outlet, recorded as 722 mA
+    1.3.6.1.4.1.534.6.6.7.6.4.1.3.0.4|2:realistic|kind=pdu,quantity=current,index=4,multiplier=0.001,value=722
+
+    # the voltage between two phases at the output of a UPS, from the model
+    1.3.6.1.4.1.318.1.1.1.9.3.3.1.3.1.1.1|2:realistic|kind=ups,quantity=voltage,index=1,side=output,multiplier=1.0,line_voltage=1
 
 .. _variate-delay:
 

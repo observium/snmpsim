@@ -1,4 +1,21 @@
-.. current-version: 2026.11.7 (managed by bump2version)
+.. current-version: 2026.12.0 (managed by bump2version)
+
+Revision 2026.12.0, unreleased
+------------------------------
+
+Changes carried by snmpsim-ng.
+
+- Added the ``realistic`` variation module, which serves counters, sensors
+  and the electrical readings of a PDU or a UPS as a function of the wall
+  clock: ``kind=counter`` grows at a rate from a fixed epoch, ``kind=wave``
+  swings around a base, and ``kind=pdu`` and ``kind=ups`` move a recorded
+  ``value``, or that of a built-in model, so that currents, voltages and
+  powers stay true to each other. It keeps no state, so the 32-bit and the
+  64-bit counter of an interface agree and a restarted simulator shows a
+  manager no counter reset. ``--variation-module-options=realistic:static:1``
+  makes time stand still, for answers that are the same on every request;
+  ``period`` and ``epoch`` set the length of the swing and the moment
+  counters start from.
 
 Revision 2026.11.7, released on Dec 6, 2026
 -------------------------------------------

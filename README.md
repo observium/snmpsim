@@ -36,22 +36,22 @@ scripts and recordings work unchanged.
 
 ## What snmpsim-ng adds
 
-Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 110 changes.
+Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 111 changes.
 Most of them are fixes: for what stopped working when pysnmp 7 renamed and reworked its API,
 and for what never worked. Every change is described in [CHANGES.rst](CHANGES.rst), also
 published as the [changelog](https://observium.github.io/snmpsim/changelog.html) of the
 documentation, and in the notes of each release. What answers differently from snmpsim 1.2.2
 is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim/migrating.html).
 
-| Area | [2026.11.0](https://github.com/observium/snmpsim/releases/tag/2026.11.0) | [2026.11.1](https://github.com/observium/snmpsim/releases/tag/2026.11.1) | [2026.11.2](https://github.com/observium/snmpsim/releases/tag/2026.11.2) | [2026.11.3](https://github.com/observium/snmpsim/releases/tag/2026.11.3) | [2026.11.4](https://github.com/observium/snmpsim/releases/tag/2026.11.4) | [2026.11.5](https://github.com/observium/snmpsim/releases/tag/2026.11.5) | [2026.11.6](https://github.com/observium/snmpsim/releases/tag/2026.11.6) | [2026.11.7](https://github.com/observium/snmpsim/releases/tag/2026.11.7) | Total |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Command responders | 11 | 1 | 11 | 1 | 2 | 7 | 2 | 4 | **39** |
-| Recording tools | 3 | 2 | 5 | 1 | 0 | 0 | 0 | 0 | **11** |
-| Data files and conversion | 3 | 5 | 2 | 1 | 0 | 0 | 2 | 3 | **16** |
-| Variation modules | 0 | 10 | 2 | 1 | 0 | 0 | 3 | 1 | **17** |
-| Python, platforms and packaging | 7 | 3 | 1 | 1 | 3 | 1 | 1 | 1 | **18** |
-| Documentation | 1 | 1 | 3 | 2 | 1 | 0 | 0 | 1 | **9** |
-| **All** | **25** | **22** | **24** | **7** | **6** | **8** | **8** | **10** | **110** |
+| Area | [2026.11](https://github.com/observium/snmpsim/releases) | [next](CHANGES.rst) | Total |
+|---|--:|--:|--:|
+| Command responders | 39 | 0 | **39** |
+| Recording tools | 11 | 0 | **11** |
+| Data files and conversion | 16 | 0 | **16** |
+| Variation modules | 17 | 1 | **18** |
+| Python, platforms and packaging | 18 | 0 | **18** |
+| Documentation | 9 | 0 | **9** |
+| **All** | **110** | **1** | **111** |
 
 Among them:
 
@@ -66,7 +66,8 @@ Among them:
   octets, values wrapped onto several lines, Opaque Float and Double, `-OQ` strings, and
   streams instead of holding the file in memory
 * **Variation modules:** `multiplex` snapshots named, closed and served right; `numeric`,
-  `writecache`, `subprocess`, `error` and `notification` fixed; `sql` reconnects
+  `writecache`, `subprocess`, `error` and `notification` fixed; `sql` reconnects;
+  `realistic` serves counters and sensors that move, and are the same after a restart
 * **Python, platforms and packaging:** Python 3.10 to 3.15 in CI on Linux and Windows, 3.10
   and 3.15 on macOS for releases, PyPy 3.11, Windows search paths, the `snmpsim-ng` name and
   calendar versions, dependencies declared
@@ -83,6 +84,9 @@ Among them:
 | 2026.11.2 | Nov 16, 2026 | 24 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.2), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-2-released-on-nov-16-2026) |
 | 2026.11.1 | Nov 15, 2026 | 22 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.1), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-1-released-on-nov-15-2026) |
 | 2026.11.0 | Nov 15, 2026 | 25 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.0), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-0-released-on-nov-15-2026) |
+
+"next" counts what is on `master` and not released yet: the topmost section of
+[CHANGES.rst](CHANGES.rst).
 
 ## The original author
 
