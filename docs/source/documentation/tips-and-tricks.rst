@@ -172,7 +172,6 @@ into SNMPv3 engine so startup time can be dramatically reduced by turning
 off SNMPv1/v2c configuration at SNMPv3 engine with *--v3-only* command-line
 flag, where only SNMPv3 is to be served.
 
-The first start over a set of data files also has to index them. On Python
-3.13 and later that goes about twice as fast when Python has its *gdbm*
-module (the *python3-gdbm* package on Debian and Ubuntu); later starts
-reuse the indices kept in *--cache-dir* for the files which did not change.
+The first start over a set of data files also has to index them; later
+starts reuse the indices kept in *--cache-dir* for the files which did not
+change.

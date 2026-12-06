@@ -229,11 +229,12 @@ separators made into ``_``. Where that name is longer than 242 octets, which
 leaves room for what the dbm backends add to it within the 255 octets a file
 name may have, it is cut and ended with a hash of the whole of it.
 
-The indices are built with *gdbm* where the Python interpreter has it, as
-the *dbm.sqlite3* backend that Python 3.13 made its default writes every
-entry to the disk on its own and takes about twice as long. On Debian and
-Ubuntu gdbm comes in the *python3-gdbm* package. Without it the indices are
-built with whatever backend Python picks, and nothing else changes.
+The indices are built with *gdbm* where the Python interpreter has it (on
+Debian and Ubuntu it comes in the *python3-gdbm* package). Without it they
+are built with whatever backend Python picks, and nothing else changes. On
+Python 3.13 and later that is *dbm.sqlite3*, which would commit every entry
+to the disk on its own; the simulator writes such an index in one
+transaction instead, about as fast as with gdbm.
 
 **--reporting-method**
 ++++++++++++++++++++++

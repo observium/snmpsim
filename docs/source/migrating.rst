@@ -16,8 +16,8 @@ The name
 --------
 
 The distribution is called ``snmpsim-ng``. The name ``snmpsim`` on PyPI
-belongs to another release line, which does not have the changes described
-below, so:
+belongs to another release line, which has only a few of the changes
+described below, so:
 
 * ``pip install snmpsim`` does not install snmpsim-ng and never will;
 * snmpsim-ng is not on PyPI yet and is installed from its
@@ -127,7 +127,8 @@ The responders
 * A record whose value cannot be encoded is answered with
   *noSuchInstance* on GET and stepped over on GETNEXT and GETBULK. It used
   to leave the request unanswered and the walk cut off at that OID. A
-  single-arc OID value such as ``6|0`` is served as ``0.0``, and an integer
+  single-arc OID value such as ``6|0`` is served as ``0.0``; one whose first
+  two arcs BER cannot carry, such as ``7.0``, cannot be encoded. An integer
   outside the range of its type is served with the octets the device sent.
   See :ref:`snmpsim-lint-records`, the new tool that finds such records.
 * A GET of a recorded *endOfMibView* (tag 130) is answered with

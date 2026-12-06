@@ -14,7 +14,7 @@ distributed under the 2-clause [BSD license](LICENSE.txt).
 > developers of [Observium](https://www.observium.org/). It carries fixes for recordings that
 > the other release line refuses to serve, brings the recorders and the lite responder back to
 > life, and adds a lint tool for recording repositories. The package named `snmpsim` on PyPI
-> is a different release line, which does **not** contain these changes - see
+> is a different release line, which has **only a few** of these changes - see
 > [Installation](#installation).
 
 ## Why the name snmpsim-ng
@@ -36,7 +36,7 @@ scripts and recordings work unchanged.
 
 ## What snmpsim-ng adds
 
-Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 106 changes.
+Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 110 changes.
 Most of them are fixes: for what stopped working when pysnmp 7 renamed and reworked its API,
 and for what never worked. Every change is described in [CHANGES.rst](CHANGES.rst), also
 published as the [changelog](https://observium.github.io/snmpsim/changelog.html) of the
@@ -45,13 +45,13 @@ is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim/mig
 
 | Area | [2026.11.0](https://github.com/observium/snmpsim/releases/tag/2026.11.0) | [2026.11.1](https://github.com/observium/snmpsim/releases/tag/2026.11.1) | [2026.11.2](https://github.com/observium/snmpsim/releases/tag/2026.11.2) | [2026.11.3](https://github.com/observium/snmpsim/releases/tag/2026.11.3) | [2026.11.4](https://github.com/observium/snmpsim/releases/tag/2026.11.4) | [2026.11.5](https://github.com/observium/snmpsim/releases/tag/2026.11.5) | [2026.11.6](https://github.com/observium/snmpsim/releases/tag/2026.11.6) | [next](CHANGES.rst) | Total |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Command responders | 11 | 1 | 11 | 1 | 2 | 7 | 2 | 2 | **37** |
+| Command responders | 11 | 1 | 11 | 1 | 2 | 7 | 2 | 4 | **39** |
 | Recording tools | 3 | 2 | 5 | 1 | 0 | 0 | 0 | 0 | **11** |
-| Data files and conversion | 3 | 5 | 2 | 1 | 0 | 0 | 2 | 2 | **15** |
+| Data files and conversion | 3 | 5 | 2 | 1 | 0 | 0 | 2 | 3 | **16** |
 | Variation modules | 0 | 10 | 2 | 1 | 0 | 0 | 3 | 1 | **17** |
 | Python, platforms and packaging | 7 | 3 | 1 | 1 | 3 | 1 | 1 | 1 | **18** |
-| Documentation | 1 | 1 | 3 | 2 | 1 | 0 | 0 | 0 | **8** |
-| **All** | **25** | **22** | **24** | **7** | **6** | **8** | **8** | **6** | **106** |
+| Documentation | 1 | 1 | 3 | 2 | 1 | 0 | 0 | 1 | **9** |
+| **All** | **25** | **22** | **24** | **7** | **6** | **8** | **8** | **10** | **110** |
 
 Among them:
 
@@ -152,8 +152,9 @@ uv tool install "git+https://github.com/observium/snmpsim.git@2026.11.6"
 ```
 
 Replace `2026.11.6` with the release you want. snmpsim-ng is not on PyPI yet, and
-`pip install snmpsim` installs the other release line, which has none of the changes summed up
-under [What snmpsim-ng adds](#what-snmpsim-ng-adds).
+`pip install snmpsim` installs the other release line. Its 1.3.0 made changes of its own of
+ten of those summed up under [What snmpsim-ng adds](#what-snmpsim-ng-adds), and has none of the
+others.
 
 ### On PyPy
 

@@ -44,6 +44,35 @@ Changes carried by snmpsim-ng.
   workflow of its own (``macos.yml``) for each release tag and by hand.
   GitHub's macOS runners are scarce, and in the workflow of every push a
   job that got none failed it on code that was fine.
+- Trimmed the spaces after a value where they cannot be part of it: after
+  hex digits, a number, an address, an OID or a Null. Keeping a trailing
+  space in an escaped value, where it is an octet of the value, had kept
+  it in every record: a hex string followed by a space came out an octet
+  longer, ``4x|414243 `` served as ``ABC`` and a zero octet, and a hex
+  IpAddress or a Null followed by one could not be read and was not
+  served. An escaped value (``4e``, ``64e``) and a string written out as
+  it is (``4``, ``68``), as ``--escaped-strings`` leaves a padded one,
+  keep their trailing spaces.
+- Answered an OID value whose first two arcs BER has no room for, such as
+  ``7.0`` or ``1.40``, as any other value that cannot be encoded:
+  noSuchInstance on GET, stepped over on GETNEXT and GETBULK. BER packs
+  the first two arcs into one sub-identifier, which takes a first arc of
+  0, 1 or 2 and, under 0 and 1, a second one below 40. pyasn1 builds such a
+  value all the same and fails only when the response is encoded, so the
+  response was dropped and a walk across the record timed out, on every
+  SNMP version. ``snmpsim-lint-records`` reported such a record already;
+  ``snmpsim-manage-records`` now takes it for a broken record as well.
+- Built indexes in one SQLite transaction on an interpreter without gdbm,
+  such as CPython on Windows and the Pythons uv installs. Since Python 3.13
+  the standard library builds them with ``dbm.sqlite3``, which commits
+  every write on its own and waits for the disk each time: an index of
+  100000 records took 6.9 seconds instead of 0.2. The index is the same
+  ``dbm.sqlite3`` file and is read back with it; an interpreter with gdbm
+  builds with gdbm as before.
+- Recorded what became of the pull requests sent upstream with 2026.11.0:
+  none was merged, snmpsim 1.3.0 made seven of them changes of its own and
+  declined two. The README and the documentation no longer say that the
+  ``snmpsim`` package on PyPI has none of the changes made here.
 
 Revision 2026.11.6, released on Nov 18, 2026
 --------------------------------------------
@@ -819,6 +848,13 @@ Revision 2026.11.0, released on Nov 15, 2026
 
 Changes carried by the Observium fork. Where a change was also sent to the
 upstream project, its pull request is given.
+
+None of those pull requests was merged; all of them were closed on Dec 5,
+2026, when snmpsim 1.3.0 was released. It made changes of its own of
+lextudio/snmpsim#14, #15, #17, #18 and #20, of #12 for escaped values only,
+and of #21 for the GETBULK size limit only. It declined #16, keeping
+``pysmi`` and ``cryptography`` optional, and #19, building indexes in one
+SQLite transaction rather than with gdbm.
 
 - Renamed the distribution to ``snmpsim-ng``. The name ``snmpsim`` on PyPI
   belongs to the upstream release, so the fork could not be published under it,
