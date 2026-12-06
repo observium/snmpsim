@@ -75,6 +75,81 @@ DBM_BACKEND = _select_dbm_backend()
 if DBM_BACKEND.__name__ == "dbm.gnu":
     _let_gdbm_finalize_while_reading()
 
+try:
+    # the first choice of `dbm.open()` since Python 3.13; an interpreter
+    # may be built without sqlite3 at all
+    import dbm.sqlite3 as DBM_SQLITE3
+    import sqlite3
+
+except ImportError:
+    DBM_SQLITE3 = None
+
+
+class SqliteIndexWriter:
+    """Write an index as `dbm.sqlite3` does, but in a single transaction.
+
+    `dbm.sqlite3` commits every write on its own, and every commit waits for
+    the disk: an index of 50000 records takes seconds instead of a fraction
+    of one, and a large recording minutes. That is what an interpreter
+    without gdbm builds indexes with since Python 3.13 - on Windows, and in
+    the builds uv installs, among others.
+
+    The table and the statement are the ones of `dbm.sqlite3` itself, so the
+    index is the file it would have written: `dbm.whichdb()` names it, and
+    it is read back with `dbm.sqlite3`. SQLite's own journal stays on, so
+    the one commit at the end is as safe as each of the many was.
+    """
+
+    def __init__(self, path):
+        # nothing is committed before close(): one transaction for all
+        self._connection = sqlite3.connect(path)
+
+        try:
+            self._connection.execute(DBM_SQLITE3.BUILD_TABLE)
+
+        except BaseException:
+            self._connection.close()
+            raise
+
+    def __setitem__(self, key, value):
+        self._connection.execute(DBM_SQLITE3.STORE_KV, (key, value))
+
+    def close(self):
+        """Commit what is written, which makes the index."""
+        if self._connection is None:
+            return
+
+        try:
+            self._connection.commit()
+
+        finally:
+            self._connection.close()
+            self._connection = None
+
+    def discard(self):
+        """Throw away what is written, rather than commit half an index."""
+        if self._connection is None:
+            return
+
+        try:
+            self._connection.rollback()
+
+        finally:
+            self._connection.close()
+            self._connection = None
+
+
+def _open_index_for_writing(path, open_flags):
+    """A new, empty index file to write to, and what it is written with."""
+    # with no gdbm, what `dbm.open()` would build it with
+    if DBM_BACKEND is dbm and DBM_SQLITE3 is not None:
+        return SqliteIndexWriter(path), "dbm.sqlite3, one transaction"
+
+    return DBM_BACKEND.open(path, open_flags), (
+        '%s (open flags "%s")' % (DBM_BACKEND.__name__, open_flags)
+    )
+
+
 # What each DBM implementation adds to the name it is asked to open, the file
 # holding the data first. An index is called the same whichever of them wrote
 # it, so these are all the files that can be taken for one - and
@@ -377,7 +452,9 @@ class RecordIndex:
 
             while open_flags:
                 try:
-                    db = DBM_BACKEND.open(self._part_file, open_flags)
+                    db, written_with = _open_index_for_writing(
+                        self._part_file, open_flags
+                    )
 
                 except Exception as exc:
                     log.debug(
@@ -400,14 +477,18 @@ class RecordIndex:
                 text = self._text_parser.open(self._text_file)
 
             except Exception as exc:
+                # left open, the index would keep its file from being
+                # removed on Windows, by the next attempt among others
+                getattr(db, "discard", db.close)()
+                self._discard_db_files(self._part_file)
+
                 raise error.SnmpsimError(
                     f"Failed to open data file {self._db_file}: {exc}"
                 )
 
             log.info(
-                "Building index %s for data file %s with %s (open flags "
-                '"%s")...'
-                % (self._db_file, self._text_file, DBM_BACKEND.__name__, open_flags)
+                "Building index %s for data file %s with %s..."
+                % (self._db_file, self._text_file, written_with)
             )
 
             sys.stdout.flush()
@@ -470,14 +551,31 @@ class RecordIndex:
                 # an error in the data or the build cut short: either way
                 # what is written so far is not an index
                 text.close()
-                db.close()
+
+                try:
+                    getattr(db, "discard", db.close)()
+
+                except Exception as exc:
+                    # the error that cut the build short is the one to tell
+                    log.debug(f"Failed to close index {self._part_file}: {exc}")
 
                 self._discard_db_files(self._part_file)
 
                 raise
 
             text.close()
-            db.close()
+
+            try:
+                # one transaction: all of the index is written only now
+                db.close()
+
+            except Exception as exc:
+                self._discard_db_files(self._part_file)
+
+                raise error.SnmpsimError(
+                    f"Failed to write index {self._db_file} for data file "
+                    f"{self._text_file}: {exc}"
+                )
 
             self._install_part_files()
 
