@@ -11,11 +11,124 @@ from snmpsim import error
 from snmpsim import log
 from snmpsim.grammar.snmprec import SnmprecGrammar
 from snmpsim.record.snmprec import SnmprecRecord
-from snmpsim.utils import split
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import comparisons
+from snmpsim.variation_check import evaluates
+from snmpsim.variation_check import groups
+from snmpsim.variation_check import named
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import raw_pairs
+from snmpsim.variation_check import unknown_keys
+
+KEYS = "value", "hexvalue", "wait", "deviation", "vlist", "tlist"
 
 
 def init(**context):
     random.seed()
+
+
+def parse(tag, value):
+    """Read the parameters of a record into a dictionary"""
+    settings = pairs("delay", value)
+
+    if "hexvalue" in settings:
+        settings["value"] = [
+            int(settings["hexvalue"][x : x + 2], 16)
+            for x in range(0, len(settings["hexvalue"]), 2)
+        ]
+
+    if "wait" in settings:
+        settings["wait"] = float(settings["wait"])
+
+    else:
+        settings["wait"] = 500.0
+
+    if "deviation" in settings:
+        settings["deviation"] = float(settings["deviation"])
+
+    else:
+        settings["deviation"] = 0.0
+
+    if "vlist" in settings:
+        vlist = {}
+
+        items = groups("delay", "vlist", settings["vlist"], 3)
+
+        while items:
+            o, v, d = items[:3]
+
+            items = items[3:]
+
+            d = int(d)
+
+            type_tag, _ = SnmprecRecord.unpack_tag(tag)
+
+            v = SnmprecGrammar.TAG_MAP[type_tag](v)
+
+            if o not in vlist:
+                vlist[o] = {}
+
+            if o == "eq":
+                vlist[o][v] = d
+
+            elif o in ("lt", "gt"):
+                vlist[o] = v, d
+
+            else:
+                log.info("delay: bad vlist syntax: %s" % settings["vlist"])
+
+        settings["vlist"] = vlist
+
+    if "tlist" in settings:
+        tlist = {}
+
+        items = groups("delay", "tlist", settings["tlist"], 3)
+
+        while items:
+            o, v, d = items[:3]
+
+            items = items[3:]
+
+            v = int(v)
+            d = int(d)
+
+            if o not in tlist:
+                tlist[o] = {}
+
+            if o == "eq":
+                tlist[o][v] = d
+
+            elif o in ("lt", "gt"):
+                tlist[o] = v, d
+
+            else:
+                log.info("delay: bad tlist syntax: %s" % settings["tlist"])
+
+        settings["tlist"] = tlist
+
+    return settings
+
+
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records"""
+    problems = unknown_keys("delay", value, KEYS)
+
+    for name in "vlist", "tlist":
+        text = raw_pairs(value).get(name)
+
+        if text:
+            problems.extend(comparisons("delay", name, text, 3))
+
+    try:
+        settings = parse(tag, value)
+
+    except Exception as exc:
+        problems.append((ERROR, named("delay", exc)))
+        return problems
+
+    problems.extend(evaluates("delay", tag, settings))
+
+    return problems
 
 
 def variate(oid, tag, value, **context):
@@ -23,98 +136,7 @@ def variate(oid, tag, value, **context):
         return context["origOid"], tag, context["errorStatus"]
 
     if "settings" not in recordContext:
-        recordContext["settings"] = dict([split(x, "=") for x in split(value, ",")])
-
-        if "hexvalue" in recordContext["settings"]:
-            recordContext["settings"]["value"] = [
-                int(recordContext["settings"]["hexvalue"][x : x + 2], 16)
-                for x in range(0, len(recordContext["settings"]["hexvalue"]), 2)
-            ]
-
-        if "wait" in recordContext["settings"]:
-            recordContext["settings"]["wait"] = float(recordContext["settings"]["wait"])
-
-        else:
-            recordContext["settings"]["wait"] = 500.0
-
-        if "deviation" in recordContext["settings"]:
-            recordContext["settings"]["deviation"] = float(
-                recordContext["settings"]["deviation"]
-            )
-
-        else:
-            recordContext["settings"]["deviation"] = 0.0
-
-        if "vlist" in recordContext["settings"]:
-            vlist = {}
-
-            recordContext["settings"]["vlist"] = split(
-                recordContext["settings"]["vlist"], ":"
-            )
-
-            while recordContext["settings"]["vlist"]:
-                o, v, d = recordContext["settings"]["vlist"][:3]
-
-                recordContext["settings"]["vlist"] = recordContext["settings"]["vlist"][
-                    3:
-                ]
-
-                d = int(d)
-
-                type_tag, _ = SnmprecRecord.unpack_tag(tag)
-
-                v = SnmprecGrammar.TAG_MAP[type_tag](v)
-
-                if o not in vlist:
-                    vlist[o] = {}
-
-                if o == "eq":
-                    vlist[o][v] = d
-
-                elif o in ("lt", "gt"):
-                    vlist[o] = v, d
-
-                else:
-                    log.info(
-                        "delay: bad vlist syntax: "
-                        "%s" % recordContext["settings"]["vlist"]
-                    )
-
-            recordContext["settings"]["vlist"] = vlist
-
-        if "tlist" in recordContext["settings"]:
-            tlist = {}
-
-            recordContext["settings"]["tlist"] = split(
-                recordContext["settings"]["tlist"], ":"
-            )
-
-            while recordContext["settings"]["tlist"]:
-                o, v, d = recordContext["settings"]["tlist"][:3]
-
-                recordContext["settings"]["tlist"] = recordContext["settings"]["tlist"][
-                    3:
-                ]
-
-                v = int(v)
-                d = int(d)
-
-                if o not in tlist:
-                    tlist[o] = {}
-
-                if o == "eq":
-                    tlist[o][v] = d
-
-                elif o in ("lt", "gt"):
-                    tlist[o] = v, d
-
-                else:
-                    log.info(
-                        "delay: bad tlist syntax: "
-                        "%s" % recordContext["settings"]["tlist"]
-                    )
-
-            recordContext["settings"]["tlist"] = tlist
+        recordContext["settings"] = parse(tag, value)
 
     if context["setFlag"] and "vlist" in recordContext["settings"]:
         if (
@@ -164,11 +186,10 @@ def variate(oid, tag, value, **context):
     else:
         delay = recordContext["settings"]["wait"]
 
-    if recordContext["settings"]["deviation"]:
-        delay += random.randrange(
-            -recordContext["settings"]["deviation"],
-            recordContext["settings"]["deviation"],
-        )
+    # settings are floats, and randrange() takes whole numbers only
+    deviation = int(recordContext["settings"]["deviation"])
+    if deviation:
+        delay += random.randrange(-deviation, deviation)
 
     if delay < 0:
         delay = 0

@@ -13,11 +13,19 @@ import threading
 
 from pysnmp.hlapi.asyncio import *  # Import all necessary modules
 
+from snmpsim import error
 from snmpsim import log
 from snmpsim.commands.responder import AUTH_PROTOCOLS, PRIV_PROTOCOLS
 from snmpsim.grammar.snmprec import SnmprecGrammar
 from snmpsim.record.snmprec import SnmprecRecord
-from snmpsim.utils import split
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import comparisons
+from snmpsim.variation_check import evaluates
+from snmpsim.variation_check import groups
+from snmpsim.variation_check import named
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import raw_pairs
+from snmpsim.variation_check import unknown_keys
 
 
 def init(**context):
@@ -49,6 +57,22 @@ MODULE_OPTIONS = (
     ("ntftype", "trap"),
     ("trapoid", "1.3.6.1.6.3.1.1.5.1"),
 )
+
+KEYS = tuple(k for k, _ in MODULE_OPTIONS) + (
+    "value",
+    "hexvalue",
+    "vlist",
+    "version",
+    "user",
+    "uptime",
+    "agentaddress",
+    "enterprise",
+    "host",
+    "bindaddr",
+    "varbinds",
+)
+
+OPERATIONS = "get", "set", "any", "*"
 
 TRANSPORT_TARGETS = {
     "udp": UdpTransportTarget,
@@ -161,55 +185,173 @@ class Originator:
         self._loop.close()
 
 
+def parse(tag, value):
+    """Read the parameters of a record into a dictionary"""
+    settings = pairs("notification", value)
+
+    for k, v in MODULE_OPTIONS:
+        settings.setdefault(k, v)
+
+    if "hexvalue" in settings:
+        settings["value"] = [
+            int(settings["hexvalue"][x : x + 2], 16)
+            for x in range(0, len(settings["hexvalue"]), 2)
+        ]
+
+    if "vlist" in settings:
+        vlist = {}
+
+        items = groups("notification", "vlist", settings["vlist"], 2)
+
+        while items:
+            o, v = items[:2]
+
+            items = items[2:]
+
+            typeTag, _ = SnmprecRecord.unpack_tag(tag)
+
+            v = SnmprecGrammar.TAG_MAP[typeTag](v)
+
+            if o not in vlist:
+                vlist[o] = set()
+
+            if o == "eq":
+                vlist[o].add(v)
+
+            elif o in ("lt", "gt"):
+                vlist[o] = v
+
+            else:
+                log.info("notification: bad vlist syntax: %s" % settings["vlist"])
+
+        settings["vlist"] = vlist
+
+    return settings
+
+
+def auth_data(args):
+    """The credentials a notification goes out with"""
+    version = args.get("version")
+
+    if version in ("1", "2c"):
+        return CommunityData(args["community"], mpModel=version == "2c" and 1 or 0)
+
+    if version != "3":
+        raise error.SnmpsimError("unknown SNMP version %s" % version)
+
+    if "user" not in args:
+        raise error.SnmpsimError("USM user not configured")
+
+    authProtocol = get_protocol(AUTH_PROTOCOLS, args["authproto"])
+
+    if authProtocol is None:
+        raise error.SnmpsimError("unknown auth proto %s" % args["authproto"])
+
+    privProtocol = get_protocol(PRIV_PROTOCOLS, args["privproto"])
+
+    if privProtocol is None:
+        raise error.SnmpsimError("unknown privacy proto %s" % args["privproto"])
+
+    return UsmUserData(
+        args["user"],
+        args["authkey"],
+        args["privkey"],
+        authProtocol=authProtocol,
+        privProtocol=privProtocol,
+    )
+
+
+def check_target(args):
+    """Fail unless the notification has somewhere to go"""
+    if "host" not in args:
+        raise error.SnmpsimError("target hostname not configured")
+
+    if args["proto"] not in TRANSPORT_TARGETS:
+        raise error.SnmpsimError("unknown transport %s" % args["proto"])
+
+
+def var_binds(text):
+    """The var-binds of `varbinds`: OID:TYPE:VALUE, one after another"""
+    items = groups("notification", "varbinds", text, 3)
+
+    return [
+        (ObjectIdentifier(items[x]), TYPE_MAP[items[x + 1]](items[x + 2]))
+        for x in range(0, len(items), 3)
+    ]
+
+
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records"""
+    problems = unknown_keys("notification", value, KEYS)
+
+    if raw_pairs(value).get("vlist"):
+        problems.extend(
+            comparisons("notification", "vlist", raw_pairs(value)["vlist"], 2)
+        )
+
+    try:
+        args = parse(tag, value)
+
+    except Exception as exc:
+        problems.append((ERROR, named("notification", exc)))
+        return problems
+
+    def fail(reason):
+        problems.append((ERROR, "notification: %s, nothing is sent" % reason))
+
+    if args["op"] not in OPERATIONS:
+        problems.append(
+            (
+                ERROR,
+                'notification: unknown op "%s", the record is not served'
+                % args["op"],
+            )
+        )
+
+    for step in auth_data, check_target:
+        try:
+            step(args)
+
+        except Exception as exc:
+            fail(exc)
+
+    if args["ntftype"] not in ("trap", "inform"):
+        fail('unknown ntftype "%s"' % args["ntftype"])
+
+    try:
+        int(args["port"])
+
+    except ValueError:
+        fail('port "%s" is not a number' % args["port"])
+
+    for name, make, versions in (
+        ("uptime", TimeTicks, None),
+        ("agentaddress", IpAddress, ("1",)),
+        ("enterprise", ObjectIdentifier, ("1",)),
+        ("varbinds", var_binds, None),
+    ):
+        # agentaddress and enterprise go into an SNMPv1 trap only
+        if name in args and (versions is None or args.get("version") in versions):
+            try:
+                make(args[name])
+
+            except KeyError as exc:
+                fail("%s: unknown type %s" % (name, exc))
+
+            except Exception as exc:
+                fail("%s: %s" % (name, exc))
+
+    problems.extend(evaluates("notification", tag, args))
+
+    return problems
+
+
 def variate(oid, tag, value, **context):
     if not context["nextFlag"] and not context["exactMatch"]:
         return context["origOid"], tag, context["errorStatus"]
 
     if "settings" not in recordContext:
-        recordContext["settings"] = dict([split(x, "=") for x in split(value, ",")])
-
-        for k, v in MODULE_OPTIONS:
-            recordContext["settings"].setdefault(k, v)
-
-        if "hexvalue" in recordContext["settings"]:
-            recordContext["settings"]["value"] = [
-                int(recordContext["settings"]["hexvalue"][x : x + 2], 16)
-                for x in range(0, len(recordContext["settings"]["hexvalue"]), 2)
-            ]
-
-        if "vlist" in recordContext["settings"]:
-            vlist = {}
-
-            recordContext["settings"]["vlist"] = split(
-                recordContext["settings"]["vlist"], ":"
-            )
-
-            while recordContext["settings"]["vlist"]:
-                o, v = recordContext["settings"]["vlist"][:2]
-
-                vlist = recordContext["settings"]["vlist"][2:]
-                recordContext["settings"]["vlist"] = vlist
-
-                typeTag, _ = SnmprecRecord.unpack_tag(tag)
-
-                v = SnmprecGrammar.TAG_MAP[typeTag](v)
-
-                if o not in vlist:
-                    vlist[o] = set()
-
-                if o == "eq":
-                    vlist[o].add(v)
-
-                elif o in ("lt", "gt"):
-                    vlist[o] = v
-
-                else:
-                    log.info(
-                        "notification: bad vlist syntax: "
-                        "%s" % recordContext["settings"]["vlist"]
-                    )
-
-            recordContext["settings"]["vlist"] = vlist
+        recordContext["settings"] = parse(tag, value)
 
     args = recordContext["settings"]
 
@@ -226,7 +368,7 @@ def variate(oid, tag, value, **context):
         else:
             return oid, tag, context["origValue"]
 
-    if args["op"] not in ("get", "set", "any", "*"):
+    if args["op"] not in OPERATIONS:
         log.info(
             "notification: unknown SNMP request type configured: " "%s" % args["op"]
         )
@@ -239,51 +381,15 @@ def variate(oid, tag, value, **context):
         and context["setFlag"]
         or args["op"] in ("any", "*")
     ):
-        version = args.get("version")
+        try:
+            authData = auth_data(args)
+            check_target(args)
 
-        if version in ("1", "2c"):
-            authData = CommunityData(
-                args["community"], mpModel=version == "2c" and 1 or 0
-            )
-
-        elif version == "3":
-            if "user" not in args:
-                log.info("notification: USM user not configured for OID %s" % (oid,))
-                return context["origOid"], tag, context["errorStatus"]
-
-            authProtocol = get_protocol(AUTH_PROTOCOLS, args["authproto"])
-            if authProtocol is None:
-                log.info("notification: unknown auth proto " "%s" % args["authproto"])
-                return context["origOid"], tag, context["errorStatus"]
-
-            privProtocol = get_protocol(PRIV_PROTOCOLS, args["privproto"])
-            if privProtocol is None:
-                log.info(
-                    "notification: unknown privacy proto " "%s" % args["privproto"]
-                )
-                return context["origOid"], tag, context["errorStatus"]
-
-            authData = UsmUserData(
-                args["user"],
-                args["authkey"],
-                args["privkey"],
-                authProtocol=authProtocol,
-                privProtocol=privProtocol,
-            )
-
-        else:
-            log.info("notification: unknown SNMP version %s" % version)
+        except error.SnmpsimError as exc:
+            log.info("notification: %s for OID %s" % (exc, oid))
             return context["origOid"], tag, context["errorStatus"]
 
-        if "host" not in args:
-            log.info(
-                "notification: target hostname not configured for " "OID %s" % (oid,)
-            )
-            return context["origOid"], tag, context["errorStatus"]
-
-        if args["proto"] not in TRANSPORT_TARGETS:
-            log.info("notification: unknown transport %s" % args["proto"])
-            return context["origOid"], tag, context["errorStatus"]
+        version = args["version"]
 
         localAddress = args.get("bindaddr")
 
@@ -315,10 +421,7 @@ def variate(oid, tag, value, **context):
                 )
 
         if "varbinds" in args:
-            vbs = split(args["varbinds"], ":")
-            while vbs:
-                varBinds.append((ObjectIdentifier(vbs[0]), TYPE_MAP[vbs[1]](vbs[2])))
-                vbs = vbs[3:]
+            varBinds.extend(var_binds(args["varbinds"]))
 
         notificationType = NotificationType(
             ObjectIdentity(args["trapoid"])

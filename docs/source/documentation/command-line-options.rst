@@ -873,6 +873,9 @@ and checks every record in them. Its options are:
 
 * *--quiet* -- report errors, but not warnings.
 * *--strict* -- count warnings as errors.
+* *--variation-modules-dir=<DIR>* -- where to find the variation modules
+  the records name, as the responder takes it: the directories given
+  replace the built-in search path. May be given more than once.
 
 The exit status is 1 when errors were found, or when there was no data
 file to check, and 0 otherwise.

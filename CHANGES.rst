@@ -1,4 +1,47 @@
-.. current-version: 2026.12.0 (managed by bump2version)
+.. current-version: 2026.12.1 (managed by bump2version)
+
+Revision 2026.12.1, unreleased
+------------------------------
+
+Changes carried by snmpsim-ng.
+
+- Made ``snmpsim-lint-records`` check the records whose value a variation
+  module makes, which it passed over. The module checks its own records:
+  lint loads the modules from where the responder finds them, or from
+  ``--variation-modules-dir``, and starts none of them, so nothing is
+  opened, sent or run. An error is a record the module cannot serve: a
+  parameter that is not a number, a ``vlist`` or ``tlist`` that is not
+  made of whole groups, a ``value`` that is not one of the record's type,
+  an unknown ``kind`` of ``realistic``, a notification with no version or
+  no host, a type before the colon that snmprec does not know, or a value
+  of a type that cannot hold it: a number ``numeric`` makes for a string,
+  or a ``hexvalue`` of ``delay``, ``error`` or ``notification`` for a type
+  with the ``x`` flag, which the responder reads as hex digits again. A
+  warning is what the module passes over: an unknown parameter, ``op``
+  or ``status``, a comparison other than ``eq``, ``lt`` and ``gt``,
+  ``wrap=0`` of ``multiplex``, which turns wrapping on as any value does,
+  or a module not found, which the responder may load under that name
+  with ``--variation-module-options``. ``numeric``, ``realistic``,
+  ``delay``, ``error``, ``writecache`` and ``notification`` check every
+  parameter, ``multiplex`` and ``redis`` their keys; a module of one's own
+  is checked when it defines ``check(oid, tag, value)``.
+- Made the ``notification`` module read a ``vlist``: it read the
+  comparisons into the list it was reading them from, and failed on the
+  first request to a record that had one.
+- Passed over a comma at the end of the parameters of a ``delay``,
+  ``error``, ``writecache``, ``notification``, ``multiplex`` and
+  ``redis`` record, as ``numeric`` and ``realistic`` did: the record was
+  not served. A parameter that is not ``key=value``, a ``vlist`` that is
+  not made of whole groups, and an unknown ``function`` of ``numeric``
+  are told as such in the log, rather than by the Python error they made.
+  A record whose parameters cannot be read fails on every request, as lint
+  tells; it failed on the first one only, and was served from then on with
+  what had been read of them before the failure.
+- Made the ``deviation`` of the ``delay`` module work: it was handed to
+  ``random.randrange()`` as a float, which Python 3.12 and later refuse,
+  and every request to such a record failed; a deviation below one, such
+  as ``0.5``, failed on every Python. It is taken in whole milliseconds,
+  as the ``deviation`` of ``numeric`` is.
 
 Revision 2026.12.0, released on Dec 6, 2026
 -------------------------------------------

@@ -16,6 +16,20 @@ from snmpsim import log
 from snmpsim.grammar.snmprec import SnmprecGrammar
 from snmpsim.record.snmprec import SnmprecRecord
 from snmpsim.utils import split
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import WARNING
+from snmpsim.variation_check import comparisons
+from snmpsim.variation_check import evaluates
+from snmpsim.variation_check import groups
+from snmpsim.variation_check import named
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import raw_pairs
+from snmpsim.variation_check import statuses
+from snmpsim.variation_check import unknown_keys
+
+KEYS = "op", "value", "hexvalue", "status", "vlist"
+
+OPERATIONS = "get", "set", "any"
 
 ERROR_TYPES = {
     "generror": error.GenError,
@@ -63,51 +77,112 @@ def init(**context):
         moduleContext["cache"] = {}
 
 
+def parse(tag, value):
+    """Read the parameters of a record into a dictionary"""
+    settings = pairs("writecache", value)
+
+    if "vlist" in settings:
+        vlist = {}
+
+        items = groups("writecache", "vlist", settings["vlist"], 3)
+
+        while items:
+            o, v, e = items[:3]
+
+            # the names of the errors are not case-sensitive
+            e = e.lower()
+
+            items = items[3:]
+
+            v = evaluate(tag, v)
+
+            if o not in vlist:
+                vlist[o] = {}
+
+            if o == "eq":
+                vlist[o][v] = e
+
+            elif o in ("lt", "gt"):
+                vlist[o] = v, e
+
+            else:
+                log.info("writecache: bad vlist syntax: %s" % settings["vlist"])
+
+        settings["vlist"] = vlist
+
+    if "status" in settings:
+        settings["status"] = settings["status"].lower()
+
+    return settings
+
+
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records"""
+    problems = unknown_keys("writecache", value, KEYS)
+
+    settings = raw_pairs(value)
+
+    if settings.get("op", "any") not in OPERATIONS:
+        problems.append(
+            (
+                WARNING,
+                'writecache: unknown op "%s", no error is reported' % settings["op"],
+            )
+        )
+
+    if "status" in settings and settings["status"].lower() not in ERROR_TYPES:
+        problems.append(
+            (
+                WARNING,
+                'writecache: unknown status "%s", no error is reported'
+                % settings["status"],
+            )
+        )
+
+    if settings.get("vlist"):
+        problems.extend(comparisons("writecache", "vlist", settings["vlist"], 3))
+        problems.extend(
+            statuses(
+                "writecache", settings["vlist"], ERROR_TYPES, "the value is written"
+            )
+        )
+
+    if "hexvalue" in settings:
+        type_tag, _ = SnmprecRecord.unpack_tag(tag)
+
+        try:
+            SnmprecGrammar.TAG_MAP[type_tag]().clone(hexValue=settings["hexvalue"])
+
+        except Exception as exc:
+            problems.append(
+                (
+                    ERROR,
+                    'writecache: hexvalue "%s" is not one of type %s: %s'
+                    % (settings["hexvalue"], tag, exc),
+                )
+            )
+
+    try:
+        parse(tag, value)
+
+    except Exception as exc:
+        problems.append((ERROR, named("writecache", exc)))
+        return problems
+
+    # a hexvalue is the octets of the value, not a value of the record's
+    # type, and is checked above
+    if "hexvalue" not in settings:
+        problems.extend(evaluates("writecache", tag, settings))
+
+    return problems
+
+
 def variate(oid, tag, value, **context):
     if not context["nextFlag"] and not context["exactMatch"]:
         return context["origOid"], tag, context["errorStatus"]
 
     if "settings" not in recordContext:
-        recordContext["settings"] = dict([split(x, "=") for x in split(value, ",")])
-
-        if "vlist" in recordContext["settings"]:
-            vlist = {}
-
-            recordContext["settings"]["vlist"] = split(
-                recordContext["settings"]["vlist"], ":"
-            )
-
-            while recordContext["settings"]["vlist"]:
-                o, v, e = recordContext["settings"]["vlist"][:3]
-
-                # the names of the errors are not case-sensitive
-                e = e.lower()
-
-                vl = recordContext["settings"]["vlist"][3:]
-                recordContext["settings"]["vlist"] = vl
-
-                v = evaluate(tag, v)
-
-                if o not in vlist:
-                    vlist[o] = {}
-
-                if o == "eq":
-                    vlist[o][v] = e
-
-                elif o in ("lt", "gt"):
-                    vlist[o] = v, e
-
-                else:
-                    log.info(
-                        "writecache: bad vlist syntax: "
-                        "%s" % recordContext["settings"]["vlist"]
-                    )
-
-            recordContext["settings"]["vlist"] = vlist
-
-        if "status" in recordContext["settings"]:
-            st = recordContext["settings"]["status"].lower()
-            recordContext["settings"]["status"] = st
+        recordContext["settings"] = parse(tag, value)
 
     if oid not in moduleContext:
         moduleContext[oid] = {}

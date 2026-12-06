@@ -29,6 +29,7 @@ import time
 
 from snmpsim import error
 from snmpsim.utils import split
+from snmpsim.variation_check import ERROR
 
 # 2026-01-01 00:00:00 UTC. Counters grow from this moment, not from the start
 # of the responder: a restart must not take them back.
@@ -291,6 +292,17 @@ def parse(oid, tag, value):
             fail("the multiplier is not above zero")
 
     return parsed
+
+
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records"""
+    try:
+        parse(oid, tag, value)
+
+    except error.SnmpsimError as exc:
+        return [(ERROR, "%s" % exc)]
+
+    return []
 
 
 def counter(settings, elapsed):

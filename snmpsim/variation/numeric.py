@@ -22,7 +22,12 @@ from pysnmp.proto import rfc1902
 
 from snmpsim import error
 from snmpsim import log
+from snmpsim.record.snmprec import SnmprecRecord
 from snmpsim.utils import split
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import named
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import unknown_keys
 
 BOOTED = time.time()
 
@@ -36,6 +41,17 @@ INTEGER_TYPES = {
 
 # settings that switch a feature on or off, the rest are numbers to compute with
 FLAGS = "atime", "wrap", "cumulative"
+
+KEYS = (
+    "min",
+    "max",
+    "initial",
+    "function",
+    "rate",
+    "scale",
+    "offset",
+    "deviation",
+) + FLAGS
 
 
 def init(**context):
@@ -96,6 +112,92 @@ def init(**context):
         moduleContext["settings"] = settings
 
 
+def parse(tag, value):
+    """Read the parameters of a record into a dictionary"""
+    # a record may carry no parameters at all: it runs on the defaults
+    settings = pairs("numeric", value)
+
+    for k in settings:
+        if k != "function":
+            try:
+                settings[k] = float(settings[k])
+
+            except ValueError:
+                raise error.SnmpsimError(
+                    'numeric: "%s=%s" is not a number' % (k, settings[k])
+                )
+
+    # a flag set to zero is off, the same as a flag left out
+    for k in FLAGS:
+        if not settings.get(k):
+            settings.pop(k, None)
+
+    if "min" not in settings:
+        settings["min"] = 0
+
+    if "max" not in settings:
+        if tag == "70":
+            settings["max"] = 0xFFFFFFFFFFFFFFFF
+
+        else:
+            settings["max"] = 0xFFFFFFFF
+
+    if "rate" not in settings:
+        settings["rate"] = 1
+
+    if "function" in settings:
+        f = split(settings["function"], "%")
+
+        function = getattr(math, f[0], None)
+
+        if not callable(function):
+            raise error.SnmpsimError(
+                'numeric: "%s" is not a function of the math module' % f[0]
+            )
+
+        for x in f[1:]:
+            if x != "<time>":
+                try:
+                    float(x)
+
+                except ValueError:
+                    raise error.SnmpsimError(
+                        'numeric: argument "%s" of the function is neither a '
+                        "number nor <time>" % x
+                    )
+
+        settings["function"] = function, f[1:]
+
+    else:
+        settings["function"] = lambda x: x, ()
+
+    return settings
+
+
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records"""
+    problems = unknown_keys("numeric", value, KEYS)
+
+    try:
+        settings = parse(tag, value)
+
+    except Exception as exc:
+        problems.append((ERROR, named("numeric", exc)))
+        return problems
+
+    # the module answers with a float, which the responder makes a value of
+    # the record's type
+    try:
+        SnmprecRecord().evaluate_value(None, tag, float(settings["min"]))
+
+    except Exception:
+        problems.append(
+            (ERROR, 'numeric: type "%s" does not hold the numbers it makes' % tag)
+        )
+
+    return problems
+
+
 def variate(oid, tag, value, **context):
     if not context["nextFlag"] and not context["exactMatch"]:
         return context["origOid"], tag, context["errorStatus"]
@@ -104,39 +206,7 @@ def variate(oid, tag, value, **context):
         return context["origOid"], tag, context["errorStatus"]
 
     if "settings" not in recordContext:
-        # a record may carry no parameters at all: it runs on the defaults
-        recordContext["settings"] = dict(
-            [split(x, "=") for x in split(value, ",") if x]
-        )
-
-        for k in recordContext["settings"]:
-            if k != "function":
-                recordContext["settings"][k] = float(recordContext["settings"][k])
-
-        # a flag set to zero is off, the same as a flag left out
-        for k in FLAGS:
-            if not recordContext["settings"].get(k):
-                recordContext["settings"].pop(k, None)
-
-        if "min" not in recordContext["settings"]:
-            recordContext["settings"]["min"] = 0
-
-        if "max" not in recordContext["settings"]:
-            if tag == "70":
-                recordContext["settings"]["max"] = 0xFFFFFFFFFFFFFFFF
-
-            else:
-                recordContext["settings"]["max"] = 0xFFFFFFFF
-
-        if "rate" not in recordContext["settings"]:
-            recordContext["settings"]["rate"] = 1
-
-        if "function" in recordContext["settings"]:
-            f = split(recordContext["settings"]["function"], "%")
-            recordContext["settings"]["function"] = getattr(math, f[0]), f[1:]
-
-        else:
-            recordContext["settings"]["function"] = lambda x: x, ()
+        recordContext["settings"] = parse(tag, value)
 
     vold, told = (
         recordContext["settings"].get("initial", recordContext["settings"]["min"]),

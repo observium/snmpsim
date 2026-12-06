@@ -16,14 +16,18 @@ from pyasn1.codec.ber import encoder
 from pyasn1.type import univ
 from pysnmp.proto import rfc1902
 
+from snmpsim import confdir
 from snmpsim import utils
 from snmpsim.grammar import unconstrained
+from snmpsim.grammar.snmprec import SnmprecGrammar
 from snmpsim.record import dump
 from snmpsim.record import mvc
 from snmpsim.record import sap
 from snmpsim.record import snmprec
 from snmpsim.record import walk
 from snmpsim.record.search.file import get_record
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import WARNING
 
 # data file types and parsers
 RECORD_TYPES = {
@@ -42,8 +46,6 @@ DESCRIPTION = (
     "https://www.pysnmp.com/snmpsim"
 )
 
-ERROR = "ERROR"
-WARNING = "WARNING"
 
 
 def get_record_type(path):
@@ -95,7 +97,109 @@ def opaque_real(octets):
     return "%.15g" % number
 
 
-def check_record(parser, line):
+class VariationModules:
+    """The variation modules a record may name, loaded to check records
+
+    They are found where the responder finds them, and loaded as it loads
+    them, but not initialised: a module's `check` runs on its own, with no
+    file, connection or program of the module's open.
+    """
+
+    def __init__(self, search_path):
+        # the directories there are, to tell where a module was looked for
+        self.found = [path for path in search_path if os.path.isdir(path)]
+        self.paths = {}
+
+        for directory in self.found:
+            try:
+                file_names = sorted(os.listdir(directory))
+
+            except OSError:
+                continue
+
+            for file_name in file_names:
+                name, ext = os.path.splitext(file_name)
+
+                # the first one found is the one the responder loads
+                if ext == ".py" and name not in self.paths:
+                    self.paths[name] = os.path.join(directory, file_name)
+
+        # name: the module's check, or None, or why it could not be loaded
+        self.checks = {}
+
+    def check(self, name, oid, tag, value):
+        """The problems of a record of the module `name`"""
+        if name not in self.paths:
+            return [
+                (
+                    WARNING,
+                    'no variation module "%s" in %s: the responder fails to '
+                    "answer this record unless one is loaded under that name"
+                    % (name, os.pathsep.join(self.found) or "no directory"),
+                )
+            ]
+
+        if name not in self.checks:
+            self.checks[name] = check = self.load(name)
+
+            # told once, at the first of its records
+            if isinstance(check, str):
+                return [
+                    (
+                        WARNING,
+                        'variation module "%s" could not be loaded here, its '
+                        "records are not checked: %s" % (name, check),
+                    )
+                ]
+
+        check = self.checks[name]
+
+        if not callable(check):
+            return []
+
+        try:
+            problems = list(check(oid, tag, value))
+
+            for severity, message in problems:
+                if severity not in (ERROR, WARNING):
+                    raise ValueError('unknown severity "%s"' % severity)
+
+        except (Exception, SystemExit) as exc:
+            return [(ERROR, "%s: the check of the record failed: %s" % (name, exc))]
+
+        return problems
+
+    def load(self, name):
+        path = self.paths[name]
+
+        # the context the responder executes a module in
+        ctx = {"path": path, "alias": name, "args": "", "moduleContext": {}}
+
+        try:
+            with open(path) as fl:
+                exec(compile(fl.read(), path, "exec"), ctx)
+
+        except (Exception, SystemExit) as exc:
+            return "%s" % (exc or exc.__class__.__name__)
+
+        return ctx.get("check")
+
+
+def check_variation_record(modules, oid, tag, value):
+    """Check a record whose value a variation module makes"""
+    tag, name = tag.split(":", 1)
+
+    type_tag, _ = snmprec.SnmprecRecord.unpack_tag(tag)
+
+    # no type at all is for the modules that serve values typed elsewhere,
+    # multiplex and sql
+    if type_tag and type_tag not in SnmprecGrammar.TAG_MAP:
+        return [(ERROR, 'unknown type "%s"' % tag)]
+
+    return modules.check(name, oid, tag, value)
+
+
+def check_record(parser, line, modules=None):
     """Check a single record, return a list of (severity, message) tuples"""
     try:
         oid, tag, value = parser.grammar.parse(line)
@@ -103,9 +207,20 @@ def check_record(parser, line):
     except Exception as exc:
         return [(ERROR, "broken record: %s" % exc)]
 
-    # variation module records are computed at run time - nothing to check
     if ":" in tag:
-        return []
+        if not isinstance(parser, snmprec.SnmprecRecord):
+            return []
+
+        # a colon with no module after it is a plain record to the responder
+        if tag.endswith(":"):
+            tag = tag[:-1]
+
+        # the value is made at run time, the module tells what it needs
+        elif modules is None:
+            return []
+
+        else:
+            return check_variation_record(modules, oid, tag, value)
 
     try:
         oid = parser.evaluate_oid(oid)
@@ -162,7 +277,7 @@ def check_record(parser, line):
     return []
 
 
-def check_file(path, parser, quiet=False):
+def check_file(path, parser, quiet=False, modules=None):
     """Check a single data file, return (errors, warnings, records) counts"""
     errors = warnings = records = 0
 
@@ -186,7 +301,7 @@ def check_file(path, parser, quiet=False):
             offset += len(line)
             records += 1
 
-            for severity, message in check_record(parser, line):
+            for severity, message in check_record(parser, line, modules):
                 if severity == ERROR:
                     errors += 1
 
@@ -245,6 +360,16 @@ def main():
     )
 
     parser.add_argument(
+        "--variation-modules-dir",
+        metavar="<DIR>",
+        type=str,
+        action="append",
+        default=[],
+        help="Variation modules search path(s), as the responder takes them: "
+        "they replace the built-in search path",
+    )
+
+    parser.add_argument(
         "paths",
         metavar="<FILE|DIR>",
         nargs="*",
@@ -260,11 +385,16 @@ def main():
         sys.stderr.write("No simulation data files found\r\n")
         return 1
 
+    modules = VariationModules(
+        [os.path.abspath(path) for path in args.variation_modules_dir]
+        or confdir.variation
+    )
+
     errors = warnings = records = 0
 
     for path, record_type in files:
         file_errors, file_warnings, file_records = check_file(
-            path, record_type, quiet=args.quiet
+            path, record_type, quiet=args.quiet, modules=modules
         )
 
         errors += file_errors

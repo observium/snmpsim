@@ -11,7 +11,20 @@ from pysnmp.smi import error
 from snmpsim import log
 from snmpsim.grammar.snmprec import SnmprecGrammar
 from snmpsim.record.snmprec import SnmprecRecord
-from snmpsim.utils import split
+from snmpsim.variation_check import WARNING
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import comparisons
+from snmpsim.variation_check import evaluates
+from snmpsim.variation_check import groups
+from snmpsim.variation_check import named
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import raw_pairs
+from snmpsim.variation_check import statuses
+from snmpsim.variation_check import unknown_keys
+
+KEYS = "op", "value", "hexvalue", "status", "vlist"
+
+OPERATIONS = "get", "set", "any"
 
 ERROR_TYPES = {
     "toobig": error.TooBigError,
@@ -66,64 +79,99 @@ def init(**context):
         rfc2576.V2_TO_V1_ERROR_MAP.setdefault(status, status)
 
 
+def parse(tag, value):
+    """Read the parameters of a record into a dictionary"""
+    settings = pairs("error", value)
+
+    if "hexvalue" in settings:
+        settings["value"] = [
+            int(settings["hexvalue"][x : x + 2], 16)
+            for x in range(0, len(settings["hexvalue"]), 2)
+        ]
+
+    if "status" in settings:
+        settings["status"] = settings["status"].lower()
+
+    if "op" not in settings:
+        settings["op"] = "any"
+
+    if "vlist" in settings:
+        vlist = {}
+
+        items = groups("error", "vlist", settings["vlist"], 3)
+
+        while items:
+            o, v, e = items[:3]
+
+            # the names of the errors are not case-sensitive
+            e = e.lower()
+
+            items = items[3:]
+
+            typeTag, _ = SnmprecRecord.unpack_tag(tag)
+
+            v = SnmprecGrammar.TAG_MAP[typeTag](v)
+
+            if o not in vlist:
+                vlist[o] = {}
+
+            if o == "eq":
+                vlist[o][v] = e
+
+            elif o in ("lt", "gt"):
+                vlist[o] = v, e
+
+            else:
+                log.info("error: bad vlist syntax: %s" % settings["vlist"])
+
+        settings["vlist"] = vlist
+
+    return settings
+
+
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records"""
+    problems = unknown_keys("error", value, KEYS)
+
+    settings = raw_pairs(value)
+
+    if settings.get("op", "any") not in OPERATIONS:
+        problems.append(
+            (WARNING, 'error: unknown op "%s", no error is reported' % settings["op"])
+        )
+
+    if "status" in settings and settings["status"].lower() not in ERROR_TYPES:
+        problems.append(
+            (
+                WARNING,
+                'error: unknown status "%s", no error is reported' % settings["status"],
+            )
+        )
+
+    if settings.get("vlist"):
+        problems.extend(comparisons("error", "vlist", settings["vlist"], 3))
+        problems.extend(
+            statuses("error", settings["vlist"], ERROR_TYPES, "no error is reported")
+        )
+
+    try:
+        settings = parse(tag, value)
+
+    except Exception as exc:
+        problems.append((ERROR, named("error", exc)))
+        return problems
+
+    problems.extend(evaluates("error", tag, settings))
+
+    return problems
+
+
 def variate(oid, tag, value, **context):
     if not context["nextFlag"] and not context["exactMatch"]:
         return context["origOid"], tag, context["errorStatus"]
 
     if "settings" not in recordContext:
-        recordContext["settings"] = dict([split(x, "=") for x in split(value, ",")])
-
-        if "hexvalue" in recordContext["settings"]:
-            recordContext["settings"]["value"] = [
-                int(recordContext["settings"]["hexvalue"][x : x + 2], 16)
-                for x in range(0, len(recordContext["settings"]["hexvalue"]), 2)
-            ]
-
-        if "status" in recordContext["settings"]:
-            recordContext["settings"]["status"] = recordContext["settings"][
-                "status"
-            ].lower()
-
-        if "op" not in recordContext["settings"]:
-            recordContext["settings"]["op"] = "any"
-
-        if "vlist" in recordContext["settings"]:
-            vlist = {}
-
-            recordContext["settings"]["vlist"] = split(
-                recordContext["settings"]["vlist"], ":"
-            )
-
-            while recordContext["settings"]["vlist"]:
-                o, v, e = recordContext["settings"]["vlist"][:3]
-
-                # the names of the errors are not case-sensitive
-                e = e.lower()
-
-                recordContext["settings"]["vlist"] = recordContext["settings"]["vlist"][
-                    3:
-                ]
-
-                typeTag, _ = SnmprecRecord.unpack_tag(tag)
-
-                v = SnmprecGrammar.TAG_MAP[typeTag](v)
-
-                if o not in vlist:
-                    vlist[o] = {}
-
-                if o == "eq":
-                    vlist[o][v] = e
-
-                elif o in ("lt", "gt"):
-                    vlist[o] = v, e
-
-                else:
-                    log.info(
-                        "error: bad vlist syntax: %s"
-                        % recordContext["settings"]["vlist"]
-                    )
-
-            recordContext["settings"]["vlist"] = vlist
+        recordContext["settings"] = parse(tag, value)
 
     e = None
 

@@ -27,6 +27,11 @@ from snmpsim import error, log
 from snmpsim import utils
 from snmpsim.grammar.snmprec import SnmprecGrammar
 from snmpsim.record.snmprec import SnmprecRecord
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import unknown_keys
+
+KEYS = "key-spaces-id", "period", "evalsha"
 
 redis = utils.try_load("redis")
 
@@ -119,6 +124,36 @@ def evalsha(dbConn, *args):
     return ret
 
 
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records
+
+    Whether the Lua script of `evalsha` is there is told by Redis only.
+    """
+    problems = unknown_keys("redis", value, KEYS)
+
+    try:
+        settings = pairs("redis", value)
+
+    except error.SnmpsimError as exc:
+        problems.append((ERROR, "%s" % exc))
+        return problems
+
+    if "key-spaces-id" not in settings:
+        problems.append(
+            (ERROR, "redis: mandatory key-spaces-id option is missing, nothing is served")
+        )
+
+    try:
+        float(settings.get("period", 60))
+
+    except ValueError:
+        problems.append(
+            (ERROR, 'redis: period "%s" is not a number' % settings["period"])
+        )
+
+    return problems
+
+
 def variate(oid, tag, value, **context):
     if "dbConn" in moduleContext:
         dbConn = moduleContext["dbConn"]
@@ -127,9 +162,7 @@ def variate(oid, tag, value, **context):
         raise error.SnmpsimError("variation module not initialized")
 
     if "settings" not in recordContext:
-        settings = recordContext["settings"] = dict(
-            [utils.split(x, "=") for x in utils.split(value, ",")]
-        )
+        settings = recordContext["settings"] = pairs("redis", value)
 
         if "key-spaces-id" not in settings:
             log.info("redis:mandatory key-spaces-id option is missing")

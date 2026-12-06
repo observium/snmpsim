@@ -27,6 +27,12 @@ from snmpsim.record.search.database import RecordIndex
 from snmpsim.record.search.file import get_record
 from snmpsim.record.search.file import search_record_by_oid
 from snmpsim.utils import split
+from snmpsim.variation_check import ERROR
+from snmpsim.variation_check import WARNING
+from snmpsim.variation_check import pairs
+from snmpsim.variation_check import unknown_keys
+
+KEYS = "dir", "period", "wrap", "control"
 
 # the values a variable has when it has none, as a snapshot may hold them
 EXCEPTION_TAG_SETS = frozenset(
@@ -86,9 +92,63 @@ def init(**context):
     moduleContext["ready"] = True
 
 
+def check(oid, tag, value):
+    """The problems of a record, for snmpsim-lint-records
+
+    Where the snapshots are is told by the data directories of the
+    responder, so the directory is not looked for.
+    """
+    problems = unknown_keys("multiplex", value, KEYS)
+
+    try:
+        settings = pairs("multiplex", value)
+
+    except error.SnmpsimError as exc:
+        problems.append((ERROR, "%s" % exc))
+        return problems
+
+    if not settings.get("dir"):
+        problems.append(
+            (ERROR, "multiplex: snapshot directory not specified, nothing is served")
+        )
+
+    if "period" in settings:
+        try:
+            float(settings["period"])
+
+        except ValueError:
+            problems.append(
+                (ERROR, 'multiplex: period "%s" is not a number' % settings["period"])
+            )
+
+    if settings.get("wrap", "1").lower() in ("0", "no", "off", "false"):
+        problems.append(
+            (
+                WARNING,
+                'multiplex: wrap "%s" turns wrapping on, as any value does; '
+                "leave wrap out to stop at the last snapshot" % settings["wrap"],
+            )
+        )
+
+    if "control" in settings:
+        try:
+            rfc1902.ObjectName(settings["control"])
+
+        except Exception as exc:
+            problems.append(
+                (
+                    ERROR,
+                    'multiplex: control "%s" is not an OID: %s'
+                    % (settings["control"], exc),
+                )
+            )
+
+    return problems
+
+
 def variate(oid, tag, value, **context):
     if "settings" not in recordContext:
-        recordContext["settings"] = dict([split(x, "=") for x in split(value, ",")])
+        recordContext["settings"] = pairs("multiplex", value)
 
         if "dir" not in recordContext["settings"]:
             log.info("multiplex: snapshot directory not specified")

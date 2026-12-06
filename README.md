@@ -36,22 +36,22 @@ scripts and recordings work unchanged.
 
 ## What snmpsim-ng adds
 
-Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 111 changes.
+Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 115 changes.
 Most of them are fixes: for what stopped working when pysnmp 7 renamed and reworked its API,
 and for what never worked. Every change is described in [CHANGES.rst](CHANGES.rst), also
 published as the [changelog](https://observium.github.io/snmpsim/changelog.html) of the
 documentation, and in the notes of each release. What answers differently from snmpsim 1.2.2
 is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim/migrating.html).
 
-| Area | [2026.11](https://github.com/observium/snmpsim/releases) | [2026.12.0](https://github.com/observium/snmpsim/releases/tag/2026.12.0) | Total |
-|---|--:|--:|--:|
-| Command responders | 39 | 0 | **39** |
-| Recording tools | 11 | 0 | **11** |
-| Data files and conversion | 16 | 0 | **16** |
-| Variation modules | 17 | 1 | **18** |
-| Python, platforms and packaging | 18 | 0 | **18** |
-| Documentation | 9 | 0 | **9** |
-| **All** | **110** | **1** | **111** |
+| Area | [2026.11](https://github.com/observium/snmpsim/releases) | [2026.12.0](https://github.com/observium/snmpsim/releases/tag/2026.12.0) | [next](CHANGES.rst) | Total |
+|---|--:|--:|--:|--:|
+| Command responders | 39 | 0 | 0 | **39** |
+| Recording tools | 11 | 0 | 0 | **11** |
+| Data files and conversion | 16 | 0 | 1 | **17** |
+| Variation modules | 17 | 1 | 3 | **21** |
+| Python, platforms and packaging | 18 | 0 | 0 | **18** |
+| Documentation | 9 | 0 | 0 | **9** |
+| **All** | **110** | **1** | **4** | **115** |
 
 Among them:
 
@@ -62,9 +62,9 @@ Among them:
 * **Recording tools:** `snmpsim-record-commands` records again, over SNMPv3 too, and fails with
   a non-zero exit; `snmpsim-record-traffic` starts and reads pcap files; `snmpsim-record-mibs`
   makes values the MIB permits and shares rows between tables
-* **Data files and conversion:** `snmpsim-lint-records`; walk conversion keeps non-ASCII
-  octets, values wrapped onto several lines, Opaque Float and Double, `-OQ` strings, and
-  streams instead of holding the file in memory
+* **Data files and conversion:** `snmpsim-lint-records`, which checks the parameters of variation
+  module records as well; walk conversion keeps non-ASCII octets, values wrapped onto several
+  lines, Opaque Float and Double, `-OQ` strings, and streams instead of holding the file in memory
 * **Variation modules:** `multiplex` snapshots named, closed and served right; `numeric`,
   `writecache`, `subprocess`, `error` and `notification` fixed; `sql` reconnects;
   `realistic` serves counters and sensors that move, and are the same after a restart
@@ -85,6 +85,9 @@ Among them:
 | 2026.11.2 | Nov 16, 2026 | 24 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.2), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-2-released-on-nov-16-2026) |
 | 2026.11.1 | Nov 15, 2026 | 22 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.1), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-1-released-on-nov-15-2026) |
 | 2026.11.0 | Nov 15, 2026 | 25 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.0), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-0-released-on-nov-15-2026) |
+
+"next" counts what is on `master` and not released yet: the topmost section of
+[CHANGES.rst](CHANGES.rst).
 
 ## The original author
 

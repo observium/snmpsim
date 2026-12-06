@@ -261,3 +261,33 @@ Records reported as errors cannot be served at all. Such a record is
 answered with *noSuchInstance* on GET, and is stepped over on GETNEXT and
 GETBULK, so that a single broken record does not truncate the walk of
 everything behind it.
+
+A record whose value a variation module makes, such as
+``1.3.6.1.2.1.2.2.1.10.1|65:numeric|rate=1000``, is checked by the module
+itself: lint loads the modules the way the responder does, from the same
+search path or from *--variation-modules-dir*, but starts none of them, so
+nothing is opened, sent or run. An error is a record the module cannot
+serve: a parameter that is not a number, a *vlist* that is not made of
+whole groups, a *value* that is not one of the record's type, an unknown
+*kind* of the ``realistic`` module, a type before the colon snmprec does
+not know. A warning is something the module passes over: a misspelt
+parameter, an *op* or a *status* it does not know, a comparison other than
+*eq*, *lt* and *gt*.
+
+.. code-block:: bash
+
+    $ snmpsim-lint-records data/
+    data/pdu.snmprec:41: ERROR: realistic: unknown kind "tide" at 1.3.6.1.4.1.534.6.6.7.6.4.1.3.0.1
+    data/switch.snmprec:7: WARNING: numeric: unknown parameter "rat", ignored
+    data/switch.snmprec:9: WARNING: no variation module "realistc" in /usr/local/share/snmpsim/variation: the responder fails to answer this record unless one is loaded under that name
+
+A module named in a record and not found is a warning rather than an error,
+since the responder may load a module under another name with
+*--variation-module-options*. The ``numeric``, ``realistic``, ``delay``,
+``error``, ``writecache`` and ``notification`` modules check every
+parameter; ``multiplex`` and ``redis`` check their keys, the snapshot
+directory and the key space being there for the responder alone to find;
+``sql`` and ``subprocess`` take a table name and a command line, and
+nothing of them is checked. A module of your own is checked as well when
+it defines ``check(oid, tag, value)``, which returns a list of
+``(severity, message)`` pairs, the severity ``"ERROR"`` or ``"WARNING"``.
