@@ -66,9 +66,7 @@ def test_lint_reports_a_record_the_module_cannot_read(monkeypatch, capsys):
     assert out.count("ERROR") == 1
 
 
-def test_lint_reports_an_unknown_type_before_the_module(
-    monkeypatch, capsys, tmp_path
-):
+def test_lint_reports_an_unknown_type_before_the_module(monkeypatch, capsys, tmp_path):
     data_file = tmp_path / "public.snmprec"
     data_file.write_text(
         "1.3.6.1.2.1.1.3.0|99:realistic|kind=counter,rate=100\n"
@@ -108,7 +106,9 @@ def test_lint_runs_the_check_of_a_module_of_its_own(monkeypatch, capsys, tmp_pat
     )
 
     # one without a check, and one that cannot be loaded here
-    (modules / "plain.py").write_text("def variate(oid, tag, value, **context):\n    pass\n")
+    (modules / "plain.py").write_text(
+        "def variate(oid, tag, value, **context):\n    pass\n"
+    )
     (modules / "broken.py").write_text("raise ImportError('no driver')\n")
 
     data_file = tmp_path / "public.snmprec"
@@ -275,15 +275,23 @@ def test_lint_survives_a_module_of_its_own_that_misbehaves(
     modules = tmp_path / "modules"
     modules.mkdir()
 
-    (modules / "odd.py").write_text("def check(oid, tag, value):\n    return ['oops']\n")
+    (modules / "odd.py").write_text(
+        "def check(oid, tag, value):\n    return ['oops']\n"
+    )
     (modules / "leaving.py").write_text("import sys\nsys.exit(3)\n")
 
     data_file = tmp_path / "public.snmprec"
     data_file.write_text("1.3.6.1.2.1.1.1.0|4:odd|x\n1.3.6.1.2.1.1.2.0|4:leaving|x\n")
 
-    assert run_lint(monkeypatch, "--variation-modules-dir", str(modules), str(data_file)) == 1
+    assert (
+        run_lint(monkeypatch, "--variation-modules-dir", str(modules), str(data_file))
+        == 1
+    )
 
     out = capsys.readouterr().out
 
     assert "public.snmprec:1: ERROR: odd: the check of the record failed" in out
-    assert 'public.snmprec:2: WARNING: variation module "leaving" could not be loaded' in out
+    assert (
+        'public.snmprec:2: WARNING: variation module "leaving" could not be loaded'
+        in out
+    )

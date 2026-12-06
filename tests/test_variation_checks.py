@@ -48,7 +48,9 @@ def test_realistic_reads_a_good_record():
 def test_realistic_reports_what_it_cannot_serve():
     check = load_check("realistic")
 
-    assert_problem(check("1.3.6", "2", "kind=tide,base=1"), "ERROR", 'unknown kind "tide"')
+    assert_problem(
+        check("1.3.6", "2", "kind=tide,base=1"), "ERROR", 'unknown kind "tide"'
+    )
     assert_problem(check("1.3.6", "4", "kind=wave,base=1"), "ERROR", "is not a number")
 
 
@@ -330,9 +332,7 @@ def test_delay_answers_with_its_value():
 def test_a_hexvalue_of_a_hex_type_cannot_be_served(module):
     # the module makes octets of the hexvalue, which the responder reads
     # as hex digits for a record of type 4x, and fails
-    problems = load_check(module)(
-        "1.3.6", "4x", "hexvalue=414243,version=2c,host=h"
-    )
+    problems = load_check(module)("1.3.6", "4x", "hexvalue=414243,version=2c,host=h")
 
     assert_problem(problems, "ERROR", 'hexvalue "414243" cannot be served as type 4x')
 

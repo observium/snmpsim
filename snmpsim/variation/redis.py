@@ -140,7 +140,10 @@ def check(oid, tag, value):
 
     if "key-spaces-id" not in settings:
         problems.append(
-            (ERROR, "redis: mandatory key-spaces-id option is missing, nothing is served")
+            (
+                ERROR,
+                "redis: mandatory key-spaces-id option is missing, nothing is served",
+            )
         )
 
     try:

@@ -47,7 +47,6 @@ DESCRIPTION = (
 )
 
 
-
 def get_record_type(path):
     """Return record parser suitable for the given file, `None` if unknown"""
     for ext in sorted(RECORD_TYPES, key=len, reverse=True):

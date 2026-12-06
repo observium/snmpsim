@@ -303,8 +303,7 @@ def check(oid, tag, value):
         problems.append(
             (
                 ERROR,
-                'notification: unknown op "%s", the record is not served'
-                % args["op"],
+                'notification: unknown op "%s", the record is not served' % args["op"],
             )
         )
 
