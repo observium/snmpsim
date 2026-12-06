@@ -1,7 +1,7 @@
 .. current-version: 2026.11.7 (managed by bump2version)
 
-Revision 2026.11.7, unreleased
-------------------------------
+Revision 2026.11.7, released on Dec 6, 2026
+-------------------------------------------
 
 Changes carried by snmpsim-ng.
 
