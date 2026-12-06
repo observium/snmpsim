@@ -57,9 +57,9 @@ def recording(tmp_path, monkeypatch):
     monkeypatch.setattr(confdir, "cache", str(cache))
 
     path = tmp_path / "device.snmprec"
-    path.write_text(
-        "".join(f"{BASE}.{n}.0|2|{n}\n" for n in range(1, RECORDS + 1)),
-        encoding="iso-8859-1",
+    # as bytes: in text mode Windows would end the lines in \r\n
+    path.write_bytes(
+        "".join(f"{BASE}.{n}.0|2|{n}\n" for n in range(1, RECORDS + 1)).encode()
     )
 
     return str(path)
