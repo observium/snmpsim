@@ -4,6 +4,7 @@
 # Copyright (c) 2010-2019, Ilya Etingof <etingof@gmail.com>
 # License: https://www.pysnmp.com/snmpsim/license.html
 #
+import re
 from string import ascii_letters
 from string import digits
 
@@ -19,6 +20,10 @@ class SnmprecGrammar(AbstractGrammar):
     ALNUMS = set(str(ascii_letters + digits).encode("iso-8859-1"))
 
     TAG_MAP = {}
+
+    # the types whose value may end in a space: any escaped one, and the two
+    # string types, OCTET STRING and Opaque, written out as they are
+    KEEPS_TRAILING_SPACE = re.compile(r"^(\d+e|4|68)$")
 
     SNMP_TYPES = (
         unconstrained.Gauge32,
@@ -54,7 +59,20 @@ class SnmprecGrammar(AbstractGrammar):
 
         else:
             if oid and tag:
-                return oid.strip(), tag.strip(), value.strip("\r\n\t")
+                tag = tag.strip()
+                value = value.strip("\r\n\t")
+
+                # A trailing space is an octet of an escaped value - the
+                # last one of an IpAddress ending in 32 - and of a string
+                # written out as it is, which `--escaped-strings` leaves a
+                # padded DisplayString as. After hex digits, a number, an
+                # address or an OID it is not part of the value, and would
+                # make a hex string an octet longer or an IpAddress or a
+                # Null unreadable.
+                if not self.KEEPS_TRAILING_SPACE.match(tag.partition(":")[0]):
+                    value = value.rstrip()
+
+                return oid.strip(), tag, value
 
             raise error.SnmpsimError("broken record <%s>" % line)
 
