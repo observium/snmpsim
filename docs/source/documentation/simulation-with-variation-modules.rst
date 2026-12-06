@@ -243,7 +243,9 @@ Where:
 * ``RAND(-deviation, deviation)`` is a random whole number from
   ``-deviation`` up to, but not including, ``deviation``.
 
-The fractional part of the result is dropped in SNMP response.
+The fractional part of the result is dropped in SNMP response. An
+``OCTET STRING`` is the exception: it holds the result as text with two
+digits after the point, ``12.35``, as net-snmp writes a load average.
 
 Mind that with ``cumulative`` the function value is added in full on every
 request, while only the ``offset`` part depends on the time passed since the
@@ -268,6 +270,9 @@ Examples
     # COUNTER64 object growing by 100 per second from 5000
     1.3.6.1.2.1.31.1.1.1.6.1|70:numeric|scale=0,offset=100,cumulative=1,initial=5000
 
+    # laLoad, a load average in an OCTET STRING
+    1.3.6.1.4.1.2021.10.1.3.1|4:numeric|scale=15,rate=0.01,deviation=1,function=cos,min=0
+
 The ``variation/virtualtable.snmprec`` recording that comes with the package
 uses the ``numeric`` module. With a responder serving the bundled recordings
 on 127.0.0.1:1611 it can be seen in action:
@@ -280,7 +285,8 @@ on 127.0.0.1:1611 it can be seen in action:
     IF-MIB::ifInOctets.1 = Counter32: 30374688
 
 The ``numeric`` module can be used for simulating ``INTEGER``, ``Counter32``,
-``Counter64``, ``Gauge32``, ``TimeTicks`` objects.
+``Counter64``, ``Gauge32``, ``TimeTicks`` objects, and numbers written in an
+``OCTET STRING`` (type ``4``, without a modifier).
 
 .. _variate-realistic:
 
@@ -455,8 +461,11 @@ in ``.snmprec`` value field:
 
 .. note::
 
-   Optional tag modifier in :ref:`.snmprec file <snmprec>` is ignored by this
-   variation module.
+   The optional tag modifier of the :ref:`.snmprec file <snmprec>` tells how
+   ``value`` is written, just as it does on a plain record: with the *x*
+   modifier it is hex digits, with the *e* modifier a string with Python
+   escapes. ``hexvalue`` is hex digits whatever the modifier, and the
+   constants of ``vlist`` are written as they are without one.
 
 Examples
 ~~~~~~~~
@@ -603,7 +612,11 @@ in *.snmprec* value field:
 
 .. note::
 
-   Optional tag modifier in :ref:`.snmprec file <snmprec>` is ignored by this variation module.
+   The optional tag modifier of the :ref:`.snmprec file <snmprec>` tells how
+   ``value`` is written, just as it does on a plain record: with the *x*
+   modifier it is hex digits, with the *e* modifier a string with Python
+   escapes. ``hexvalue`` is hex digits whatever the modifier, and the
+   constants of ``vlist`` are written as they are without one.
 
 Examples
 ~~~~~~~~
@@ -976,7 +989,11 @@ parameters in *.snmprec* value field:
 
 .. note::
 
-   Optional tag modifier in :ref:`.snmprec file <snmprec>` is ignored by this variation module.
+   The optional tag modifier of the :ref:`.snmprec file <snmprec>` tells how
+   ``value`` is written, just as it does on a plain record: with the *x*
+   modifier it is hex digits, with the *e* modifier a string with Python
+   escapes. ``hexvalue`` is hex digits whatever the modifier, and the
+   constants of ``vlist`` are written as they are without one.
 
 Examples
 ~~~~~~~~

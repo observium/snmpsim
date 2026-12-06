@@ -14,6 +14,9 @@
 #   67 - TimeTicks
 #   70 - Counter64
 #
+# A record may be an OCTET STRING (4) as well: it is served the number as
+# text with two digits after the point.
+#
 import math
 import random
 import time
@@ -38,6 +41,9 @@ INTEGER_TYPES = {
     rfc1902.Gauge32.tagSet,
     rfc1902.Integer.tagSet,
 }
+
+# the types of the records that hold a number
+NUMBER_TAGS = "2", "65", "66", "67", "70"
 
 # settings that switch a feature on or off, the rest are numbers to compute with
 FLAGS = "atime", "wrap", "cumulative"
@@ -174,6 +180,23 @@ def parse(tag, value):
     return settings
 
 
+def answer(tag, number):
+    """What the responder is to make a value of the record's type of"""
+    # a number in a string is a DisplayString such as laLoad, which net-snmp
+    # writes with two digits after the point
+    if tag == "4":
+        return "%.2f" % number
+
+    # a whole number, such as the default `max`, is a length to the other
+    # string types: they would make that many zero octets of it
+    if tag not in NUMBER_TAGS:
+        raise error.SnmpsimError(
+            'numeric: type "%s" does not hold the numbers it makes' % tag
+        )
+
+    return number
+
+
 def check(oid, tag, value):
     """The problems of a record, for snmpsim-lint-records"""
     problems = unknown_keys("numeric", value, KEYS)
@@ -185,15 +208,11 @@ def check(oid, tag, value):
         problems.append((ERROR, named("numeric", exc)))
         return problems
 
-    # the module answers with a float, which the responder makes a value of
-    # the record's type
     try:
-        SnmprecRecord().evaluate_value(None, tag, float(settings["min"]))
+        SnmprecRecord().evaluate_value(None, tag, answer(tag, float(settings["min"])))
 
-    except Exception:
-        problems.append(
-            (ERROR, 'numeric: type "%s" does not hold the numbers it makes' % tag)
-        )
+    except Exception as exc:
+        problems.append((ERROR, named("numeric", exc)))
 
     return problems
 
@@ -279,7 +298,7 @@ def variate(oid, tag, value, **context):
     if "cumulative" in recordContext["settings"]:
         recordContext["value"] = v, tnow
 
-    return oid, tag, v
+    return oid, tag, answer(tag, v)
 
 
 def record(oid, tag, value, **context):

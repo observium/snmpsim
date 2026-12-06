@@ -36,7 +36,7 @@ scripts and recordings work unchanged.
 
 ## What snmpsim-ng adds
 
-Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 115 changes.
+Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 117 changes.
 Most of them are fixes: for what stopped working when pysnmp 7 renamed and reworked its API,
 and for what never worked. Every change is described in [CHANGES.rst](CHANGES.rst), also
 published as the [changelog](https://observium.github.io/snmpsim/changelog.html) of the
@@ -48,10 +48,10 @@ is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim/mig
 | Command responders | 39 | 0 | 0 | **39** |
 | Recording tools | 11 | 0 | 0 | **11** |
 | Data files and conversion | 16 | 0 | 1 | **17** |
-| Variation modules | 17 | 1 | 3 | **21** |
+| Variation modules | 17 | 1 | 5 | **23** |
 | Python, platforms and packaging | 18 | 0 | 0 | **18** |
 | Documentation | 9 | 0 | 0 | **9** |
-| **All** | **110** | **1** | **4** | **115** |
+| **All** | **110** | **1** | **6** | **117** |
 
 Among them:
 
@@ -66,7 +66,7 @@ Among them:
   module records as well; walk conversion keeps non-ASCII octets, values wrapped onto several
   lines, Opaque Float and Double, `-OQ` strings, and streams instead of holding the file in memory
 * **Variation modules:** `multiplex` snapshots named, closed and served right; `numeric`,
-  `writecache`, `subprocess`, `error` and `notification` fixed; `sql` reconnects;
+  `writecache`, `subprocess`, `delay`, `error` and `notification` fixed; `sql` reconnects;
   `realistic` serves counters and sensors that move, and are the same after a restart
 * **Python, platforms and packaging:** Python 3.10 to 3.15 in CI on Linux and Windows, 3.10
   and 3.15 on macOS for releases, PyPy 3.11, Windows search paths, the `snmpsim-ng` name and

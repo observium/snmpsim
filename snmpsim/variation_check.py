@@ -57,6 +57,32 @@ def groups(module, name, text, arity):
     return items
 
 
+def from_hex(tag, hexvalue):
+    """The octets of a hexvalue, the way a record of type `tag` writes them
+
+    The responder reads what a module answers with as it reads the value of
+    a plain record: as hex digits if the type has the `x` flag, as text with
+    Python escapes if it has the `e` flag. A hexvalue is the octets of the
+    value whatever the flag; snmpsim-record-commands writes one for a type
+    with the `x` flag.
+    """
+    octets = [int(hexvalue[x : x + 2], 16) for x in range(0, len(hexvalue), 2)]
+
+    # int() reads a sign as well
+    if any(x < 0 for x in octets):
+        raise SnmpsimError('hexvalue "%s" is not hex digits' % hexvalue)
+
+    _, flag = SnmprecRecord.unpack_tag(tag)
+
+    if flag == "x":
+        return "".join(["%.2x" % x for x in octets])
+
+    if flag == "e":
+        return "".join([chr(x) for x in octets]).replace("\\", "\\\\")
+
+    return octets
+
+
 def raw_pairs(value):
     """The key=value pairs of a record that are in that form, as text"""
     settings = {}

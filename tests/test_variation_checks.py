@@ -328,16 +328,7 @@ def test_delay_answers_with_its_value():
     assert module["recordContext"]["settings"]["vlist"] == {"eq": {1: 0}}
 
 
-@pytest.mark.parametrize("module", ["delay", "error", "notification"])
-def test_a_hexvalue_of_a_hex_type_cannot_be_served(module):
-    # the module makes octets of the hexvalue, which the responder reads
-    # as hex digits for a record of type 4x, and fails
-    problems = load_check(module)("1.3.6", "4x", "hexvalue=414243,version=2c,host=h")
-
-    assert_problem(problems, "ERROR", 'hexvalue "414243" cannot be served as type 4x')
-
-
-@pytest.mark.parametrize("tag", ["4", "6", "64", "4x"])
+@pytest.mark.parametrize("tag", ["6", "64", "4x", "4e"])
 def test_numeric_reports_a_type_that_holds_no_number(tag):
     assert_problem(
         load_check("numeric")("1.3.6", tag, "rate=1"),

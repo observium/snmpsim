@@ -14,6 +14,7 @@ from snmpsim.record.snmprec import SnmprecRecord
 from snmpsim.variation_check import ERROR
 from snmpsim.variation_check import comparisons
 from snmpsim.variation_check import evaluates
+from snmpsim.variation_check import from_hex
 from snmpsim.variation_check import groups
 from snmpsim.variation_check import named
 from snmpsim.variation_check import pairs
@@ -32,10 +33,7 @@ def parse(tag, value):
     settings = pairs("delay", value)
 
     if "hexvalue" in settings:
-        settings["value"] = [
-            int(settings["hexvalue"][x : x + 2], 16)
-            for x in range(0, len(settings["hexvalue"]), 2)
-        ]
+        settings["value"] = from_hex(tag, settings["hexvalue"])
 
     if "wait" in settings:
         settings["wait"] = float(settings["wait"])

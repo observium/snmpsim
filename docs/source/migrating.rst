@@ -275,7 +275,13 @@ Variation modules
   gauges and time ticks written as ``numeric`` records with
   ``initial=<value>`` (time ticks with ``rate=100`` and integers with
   ``rate=0`` added), where it used to come out as plain values. See
-  :ref:`record-numeric`.
+  :ref:`record-numeric`. A record of type ``4`` is answered with the number
+  as text, ``12.35``; it used to fail.
+* :ref:`delay <variate-delay>`, :ref:`error <variate-error>` and
+  :ref:`notification <variate-notification>` serve a ``hexvalue`` of a type
+  with a modifier, such as the ``4x:delay|hexvalue=...`` that
+  ``--variation-module=delay`` records. Such a record used to fail, or, with
+  octets that were all zero, to be answered with an empty string.
 * :ref:`multiplex <variate-multiplex>` names the snapshots it records
   ``00000.snmprec``, not ``00000..snmprec``, and serves them in the order
   of their numbers. Snapshots under the old names are still served.

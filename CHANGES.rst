@@ -13,15 +13,13 @@ Changes carried by snmpsim-ng.
   parameter that is not a number, a ``vlist`` or ``tlist`` that is not
   made of whole groups, a ``value`` that is not one of the record's type,
   an unknown ``kind`` of ``realistic``, a notification with no version or
-  no host, a type before the colon that snmprec does not know, or a value
-  of a type that cannot hold it: a number ``numeric`` makes for a string,
-  or a ``hexvalue`` of ``delay``, ``error`` or ``notification`` for a type
-  with the ``x`` flag, which the responder reads as hex digits again. A
-  warning is what the module passes over: an unknown parameter, ``op``
-  or ``status``, a comparison other than ``eq``, ``lt`` and ``gt``,
-  ``wrap=0`` of ``multiplex``, which turns wrapping on as any value does,
-  or a module not found, which the responder may load under that name
-  with ``--variation-module-options``. ``numeric``, ``realistic``,
+  no host, a type before the colon that snmprec does not know, or a type
+  that cannot hold what the module makes, such as an OBJECT IDENTIFIER of
+  ``numeric``. A warning is what the module passes over: an unknown
+  parameter, ``op`` or ``status``, a comparison other than ``eq``, ``lt``
+  and ``gt``, ``wrap=0`` of ``multiplex``, which turns wrapping on as any
+  value does, or a module not found, which the responder may load under
+  that name with ``--variation-module-options``. ``numeric``, ``realistic``,
   ``delay``, ``error``, ``writecache`` and ``notification`` check every
   parameter, ``multiplex`` and ``redis`` their keys; a module of one's own
   is checked when it defines ``check(oid, tag, value)``.
@@ -42,6 +40,20 @@ Changes carried by snmpsim-ng.
   and every request to such a record failed; a deviation below one, such
   as ``0.5``, failed on every Python. It is taken in whole milliseconds,
   as the ``deviation`` of ``numeric`` is.
+- Made ``numeric`` serve a record of type ``4``: the number goes out as
+  text with two digits after the point, ``12.35``, as net-snmp's snmpd
+  sends ``laLoad``. The module handed the responder a float, which is no
+  OCTET STRING on Python 3, so the three load averages of the bundled
+  ``public.snmprec`` were not served. A type that holds no number, such as
+  Opaque, is refused: a value cut to the default ``max`` made an Opaque of
+  4 gigabytes.
+- Made ``delay``, ``error`` and ``notification`` serve a ``hexvalue`` of a
+  type with the ``x`` or the ``e`` flag. They made octets of it, which the
+  responder then read as hex digits or as escaped text, and failed; octets
+  that were all zero came out as an empty string.
+  ``--variation-module=delay`` records every IpAddress and every string
+  that is not letters and digits alone as such a record,
+  ``4x:delay|hexvalue=...``, so none of them was served as recorded.
 
 Revision 2026.12.0, released on Dec 6, 2026
 -------------------------------------------
