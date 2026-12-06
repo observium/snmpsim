@@ -93,19 +93,32 @@ class SnmprecRecord(dump.DumpRecord):
         agent send exactly the bytes the device did, rather than dropping the
         record.
 
+        The first two arcs share that sub-identifier as `40 * X + Y`, which
+        leaves room for an X of 0, 1 or 2 only, and under 0 and 1 for a Y
+        below 40. pyasn1 builds `7.0` or `1.40` as well, and no device can
+        have sent them either; there is nothing to repair them into.
+
         Anything else that cannot be encoded (an empty OID, a hex-encoded OID
-        which did not decode into a value, a hex-encoded number with no
-        digits) is rejected so that the caller can handle it gracefully.
+        which did not decode into a value, a first two arcs BER has no room
+        for, a hex-encoded number with no digits) is rejected so that the
+        caller can handle it gracefully.
         """
         if isinstance(value, univ.ObjectIdentifier):
             if not value.isValue:
                 raise error.SnmpsimError("OID value is not decodable")
 
-            if len(value) == 1:
-                return value.clone(tuple(value) + (0,))
-
             if not len(value):
                 raise error.SnmpsimError("empty OID value")
+
+            if len(value) == 1:
+                value = value.clone(tuple(value) + (0,))
+
+            first, second = value[0], value[1]
+
+            if first > 2 or (first < 2 and second > 39):
+                raise error.SnmpsimError(
+                    "OID value %s has first arcs BER cannot encode" % value
+                )
 
         # an empty hex string makes a number with no value in it, which
         # nobody notices until the answer has to be encoded
