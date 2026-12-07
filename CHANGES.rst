@@ -1,7 +1,7 @@
 .. current-version: 2026.12.2 (managed by bump2version)
 
-Revision 2026.12.2, unreleased
-------------------------------
+Revision 2026.12.2, released on Dec 7, 2026
+-------------------------------------------
 
 Changes carried by snmpsim-ng.
 
@@ -11,8 +11,9 @@ Changes carried by snmpsim-ng.
   The documentation moved to https://observium.github.io/snmpsim-ng/, and its
   old address is not redirected. The Python module, the ``snmpsim-*`` commands
   and the directories searched for data stay as they were.
-- Added a workflow that publishes a release on PyPI, as ``snmpsim-ng``, when
-  its tag is pushed. The README, which is the package's page there, links to
+- Published the releases on PyPI, as ``snmpsim-ng``, from this one on:
+  ``pip install snmpsim-ng``. A workflow uploads a release when its tag is
+  pushed. The README, which is the package's page there, links to
   files of the repository by their full addresses.
 - Pointed the startup banner of the commands and the help of
   ``snmpsim-manage-records`` and ``snmpsim-lint-records`` at the documentation

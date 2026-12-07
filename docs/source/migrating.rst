@@ -20,8 +20,8 @@ belongs to another release line, which has only a few of the changes
 described below, so:
 
 * ``pip install snmpsim`` does not install snmpsim-ng and never will;
-* snmpsim-ng is not on PyPI yet and is installed from its
-  `GitHub repository`_, see :doc:`/quick-start`;
+* ``pip install snmpsim-ng`` does, from 2026.12.2 on; earlier releases are
+  in its `GitHub repository`_ only;
 * the ``snmpsim-data`` package on PyPI requires ``snmpsim`` 1.x, so
   installing it puts the other release line over this one.
 
@@ -60,9 +60,9 @@ was installed with:
 
 and snmpsim-ng installed after that:
 
-.. parsed-literal::
+.. code-block:: bash
 
-   $ pipx install "git+https://github.com/observium/snmpsim-ng.git@\ |release|"
+   $ pipx install snmpsim-ng
 
 ``pipx uninstall`` drops what was added to the environment with
 ``pipx inject`` as well. ``pysmi`` and ``cryptography``, which used to be
@@ -92,17 +92,24 @@ packages under one name and one version cannot be told apart by anything.
 A calendar version sorts above any ``1.x`` or ``2.x``, so a requirement
 like ``snmpsim-ng>=2026.11.0`` means what it says.
 
-An installation from git or from a wheel has no package index to compare
-itself against, so nothing is upgraded by itself. To move to a newer
-release, install it over the one that is there:
+To move to a newer release:
 
-.. parsed-literal::
+.. code-block:: bash
 
-   $ pipx install --force "git+https://github.com/observium/snmpsim-ng.git@\ |release|"
+   $ pipx upgrade snmpsim-ng
 
-.. parsed-literal::
+.. code-block:: bash
 
-   $ pip install --upgrade --force-reinstall "git+https://github.com/observium/snmpsim-ng.git@\ |release|"
+   $ pip install --upgrade snmpsim-ng
+
+``pipx`` remembers where a package came from: one installed from a release
+tag or a wheel stays at that release, and one installed from ``master`` goes
+on following ``master``. To get the releases from PyPI instead, install it
+over the top once:
+
+.. code-block:: bash
+
+   $ pipx install --force snmpsim-ng
 
 What each release changed is in the :doc:`/changelog`.
 

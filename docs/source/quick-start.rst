@@ -10,7 +10,7 @@ Installation
 ------------
 
 snmpsim-ng is written in Python and depends on other Python libraries.
-It is not on PyPI yet, so it is installed straight from git. The package
+It is published on `PyPI <https://pypi.org/project/snmpsim-ng/>`_. The package
 named ``snmpsim`` on PyPI is a different release line; if that one, or an
 earlier version of this project, is installed already, remove it first as
 described in :doc:`/migrating`.
@@ -22,7 +22,7 @@ into it.
 
    $ python3 -m venv venv
    $ . venv/bin/activate
-   $ pip install "git+https://github.com/observium/snmpsim-ng.git@master"
+   $ pip install snmpsim-ng
 
 On Windows the environment is made and activated differently, the rest is
 the same:
@@ -31,14 +31,14 @@ the same:
 
    > py -m venv venv
    > venv\Scripts\activate
-   > pip install "git+https://github.com/observium/snmpsim-ng.git@master"
+   > pip install snmpsim-ng
 
 It runs on PyPy 3.11 as well, which serves 1.4 to 1.9 times as many
 requests per second as CPython. ``uv`` fetches PyPy itself:
 
 .. code-block:: bash
 
-   $ uv tool install --python pypy3.11 "git+https://github.com/observium/snmpsim-ng.git@master"
+   $ uv tool install --python pypy3.11 snmpsim-ng
 
 Install the gdbm library first (``brew install gdbm`` on macOS; most Linux
 systems have it). PyPy has the gdbm module only where the library is there,

@@ -43,7 +43,7 @@ published as the [changelog](https://observium.github.io/snmpsim-ng/changelog.ht
 documentation, and in the notes of each release. What answers differently from snmpsim 1.2.2
 is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim-ng/migrating.html).
 
-| Area | [2026.11](https://github.com/observium/snmpsim-ng/releases) | [2026.12.0](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.0) | [2026.12.1](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.1) | [next](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst) | Total |
+| Area | [2026.11](https://github.com/observium/snmpsim-ng/releases) | [2026.12.0](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.0) | [2026.12.1](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.1) | [2026.12.2](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.2) | Total |
 |---|--:|--:|--:|--:|--:|
 | Command responders | 39 | 0 | 0 | 0 | **39** |
 | Recording tools | 11 | 0 | 0 | 0 | **11** |
@@ -70,12 +70,13 @@ Among them:
   `realistic` serves counters and sensors that move, and are the same after a restart
 * **Python, platforms and packaging:** Python 3.10 to 3.15 in CI on Linux and Windows, 3.10
   and 3.15 on macOS for releases, PyPy 3.11, Windows search paths, the `snmpsim-ng` name and
-  calendar versions, dependencies declared
+  calendar versions, releases on PyPI, dependencies declared
 * **Documentation:** [a site of its own](https://observium.github.io/snmpsim-ng/) describing what
   snmpsim-ng does, the options of every command
 
 | Release | Date | Changes | Details |
 |---|---|--:|---|
+| 2026.12.2 | Dec 7, 2026 | 3 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.2), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-12-2-released-on-dec-7-2026) |
 | 2026.12.1 | Dec 6, 2026 | 6 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.1), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-12-1-released-on-dec-6-2026) |
 | 2026.12.0 | Dec 6, 2026 | 1 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.0), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-12-0-released-on-dec-6-2026) |
 | 2026.11.7 | Dec 6, 2026 | 10 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.7), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-7-released-on-dec-6-2026) |
@@ -86,9 +87,6 @@ Among them:
 | 2026.11.2 | Nov 16, 2026 | 24 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.2), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-2-released-on-nov-16-2026) |
 | 2026.11.1 | Nov 15, 2026 | 22 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.1), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-1-released-on-nov-15-2026) |
 | 2026.11.0 | Nov 15, 2026 | 25 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.0), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-0-released-on-nov-15-2026) |
-
-"next" counts what is on `master` and not released yet: the topmost section of
-[CHANGES.rst](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst).
 
 ## The original author
 
@@ -130,35 +128,37 @@ Python 3.10 or newer is required, CPython or PyPy - see [On PyPy](#on-pypy).
 
 ### From a release
 
-Releases are published on the [Releases](https://github.com/observium/snmpsim-ng/releases) page,
-each with a wheel and a source archive and tagged with its version. Install the current one
-with `pipx`, which keeps the simulator in an environment of its own and puts its commands on
-your `PATH`:
+Releases are published on [PyPI](https://pypi.org/project/snmpsim-ng/) as `snmpsim-ng`. Install
+the current one with `pipx`, which keeps the simulator in an environment of its own and puts
+its commands on your `PATH`:
+
+```bash
+pipx install snmpsim-ng
+```
+
+as a `uv` tool, which does the same:
+
+```bash
+uv tool install snmpsim-ng
+```
+
+or with `pip`, into the environment of your choice:
+
+```bash
+pip install snmpsim-ng
+```
+
+Mind the name: `pip install snmpsim` installs the other release line. Its 1.3.0 made changes of
+its own of ten of those summed up under [What snmpsim-ng adds](#what-snmpsim-ng-adds), and has
+none of the others.
+
+Each release is on the [Releases](https://github.com/observium/snmpsim-ng/releases) page as well, with
+a wheel and a source archive, and is tagged with its version. 2026.12.2 is the first one on
+PyPI; an earlier one is installed by its tag:
 
 ```bash
 pipx install "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
-
-or from the release's wheel, without git:
-
-```bash
-pipx install https://github.com/observium/snmpsim-ng/releases/download/2026.12.1/snmpsim_ng-2026.12.1-py3-none-any.whl
-```
-
-With `pip`, into the environment of your choice, or as a `uv` tool, the same specifiers work:
-
-```bash
-pip install "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
-```
-
-```bash
-uv tool install "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
-```
-
-Replace `2026.12.1` with the release you want. snmpsim-ng is not on PyPI yet, and
-`pip install snmpsim` installs the other release line. Its 1.3.0 made changes of its own of
-ten of those summed up under [What snmpsim-ng adds](#what-snmpsim-ng-adds), and has none of the
-others.
 
 ### On PyPy
 
@@ -167,13 +167,13 @@ as many requests per second as CPython does (see [Performance](#performance)); t
 passes on it, and CI runs it there. `uv` fetches PyPy by itself:
 
 ```bash
-uv tool install --python pypy3.11 "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
+uv tool install --python pypy3.11 snmpsim-ng
 ```
 
 `pipx` takes a PyPy that is installed already, by name or path:
 
 ```bash
-pipx install --python pypy3.11 "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
+pipx install --python pypy3.11 snmpsim-ng
 ```
 
 Install the gdbm library before PyPy (`brew install gdbm` on macOS; most Linux systems have
@@ -202,25 +202,35 @@ Any commit works the same way, for example `@8c804dc`.
 
 ### Updating
 
-An installation from git or from a wheel has no package index to compare against, so nothing
-upgrades by itself. Install the newer release over the top, with the flag which says "yes,
-replace what is there" - in the commands below, put the release you are moving to in place of
-`2026.12.1`; a wheel URL takes `--force` the same way:
+An installation from PyPI is upgraded with the tool it was made with:
 
 ```bash
-pipx install --force "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
+pipx upgrade snmpsim-ng
 ```
 
 ```bash
-pip install --upgrade --force-reinstall "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
+uv tool upgrade snmpsim-ng
 ```
 
 ```bash
-uv tool install --force "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
+pip install --upgrade snmpsim-ng
+```
+
+`pipx` and `uv` remember where a package came from: one installed from a release tag or a wheel
+stays at that release, and one installed from `master` goes on following `master`. Install it
+from PyPI over the top once, and the commands above bring the releases from then on:
+
+```bash
+pipx install --force snmpsim-ng
+```
+
+```bash
+uv tool install --force snmpsim-ng
 ```
 
 `pipx` keeps packages added with `pipx inject` across a `--force` reinstall, and dependencies
-are re-resolved, so a newer pysnmp arrives with it.
+are re-resolved, so a newer pysnmp arrives with it. `uv` makes the environment anew: repeat the
+`--python` and `--with` options it was installed with, `--python pypy3.11` for one on PyPy.
 
 #### Coming from an installation named `snmpsim`
 

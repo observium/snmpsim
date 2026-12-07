@@ -69,11 +69,11 @@ We maintain a detailed log of changes:
 Download
 --------
 
-snmpsim-ng is not on PyPI yet, so install it straight from git:
+snmpsim-ng is published on `PyPI <https://pypi.org/project/snmpsim-ng/>`_:
 
 .. code-block:: bash
 
-   $ pipx install "git+https://github.com/observium/snmpsim-ng.git@master"
+   $ pipx install snmpsim-ng
 
 ``pip install snmpsim`` fetches a different release line instead, which has
 only a few of the changes made here.
