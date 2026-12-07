@@ -35,11 +35,11 @@ extensions = [
     "notfound.extension",
 ]
 
-notfound_urls_prefix = "/snmpsim/"
+notfound_urls_prefix = "/snmpsim-ng/"
 
 # Where .github/workflows/docs.yml publishes the site; pages carry it as their
 # canonical address.
-html_baseurl = "https://observium.github.io/snmpsim/"
+html_baseurl = "https://observium.github.io/snmpsim-ng/"
 
 # The suffix(es) of source filenames.
 # You can specify multiple suffix as a list of string:
@@ -60,7 +60,7 @@ author = "Ilya Etingof (creator), Mikhail Stupalov (maintainer)"
 # built documents.
 #
 # The full version, including alpha/beta/rc tags.
-release = "2026.12.1"
+release = "2026.12.2"
 # The short X.Y version.
 version = ".".join(release.split(".")[:2])
 
@@ -97,13 +97,13 @@ html_theme = "furo"
 # documentation.
 #
 html_theme_options = {
-    "source_repository": "https://github.com/observium/snmpsim",
+    "source_repository": "https://github.com/observium/snmpsim-ng",
     "source_branch": "master",
     "source_directory": "docs/source/",
     "footer_icons": [
         {
             "name": "GitHub",
-            "url": "https://github.com/observium/snmpsim",
+            "url": "https://github.com/observium/snmpsim-ng",
             "html": "",
             "class": "fa-brands fa-solid fa-github fa-2x",
         },

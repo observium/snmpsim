@@ -22,7 +22,7 @@ TITLE = """\
 SNMP Simulator version {}, written by Ilya Etingof <etingof@gmail.com>
 Using foundation libraries: pysmi {}, pysnmp {}, pyasn1 {}.
 Python interpreter: {}
-Documentation and support at https://www.pysnmp.com/snmpsim
+Documentation and support at https://observium.github.io/snmpsim-ng/
 """.format(
     snmpsim.__version__,
     pysmi.__version__,

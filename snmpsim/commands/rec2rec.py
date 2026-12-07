@@ -66,7 +66,7 @@ RECORD_TYPES = {
 
 DESCRIPTION = (
     "SNMP simulation data management and repair tool. Online "
-    "documentation at https://www.pysnmp.com/snmpsim"
+    "documentation at https://observium.github.io/snmpsim-ng/"
 )
 
 

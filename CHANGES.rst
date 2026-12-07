@@ -1,4 +1,22 @@
-.. current-version: 2026.12.1 (managed by bump2version)
+.. current-version: 2026.12.2 (managed by bump2version)
+
+Revision 2026.12.2, unreleased
+------------------------------
+
+Changes carried by snmpsim-ng.
+
+- Renamed the repository to https://github.com/observium/snmpsim-ng, the name
+  the package has had since 2026.11.0. GitHub redirects the old address, so
+  links, clones and ``git+https`` requirements that name it go on working.
+  The documentation moved to https://observium.github.io/snmpsim-ng/, and its
+  old address is not redirected. The Python module, the ``snmpsim-*`` commands
+  and the directories searched for data stay as they were.
+- Added a workflow that publishes a release on PyPI, as ``snmpsim-ng``, when
+  its tag is pushed. The README, which is the package's page there, links to
+  files of the repository by their full addresses.
+- Pointed the startup banner of the commands and the help of
+  ``snmpsim-manage-records`` and ``snmpsim-lint-records`` at the documentation
+  of snmpsim-ng. They named the site of the other release line.
 
 Revision 2026.12.1, released on Dec 6, 2026
 -------------------------------------------
@@ -416,7 +434,7 @@ Changes carried by snmpsim-ng.
 
 - Added Python 3.15 to both test workflows, which now run the suite on
   Python 3.10 to 3.15.
-- Published the documentation at https://observium.github.io/snmpsim/. A
+- Published the documentation at ``https://observium.github.io/snmpsim/``. A
   workflow builds it with ``sphinx-build -W`` on every change to
   ``docs/``, ``CHANGES.rst``, ``LICENSE.txt`` or ``pyproject.toml`` on
   ``master`` and publishes it on GitHub Pages; pull requests only build

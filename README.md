@@ -1,14 +1,14 @@
 # SNMP Simulator
 
-[![Release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fobservium%2Fsnmpsim%2Freleases%2Flatest&query=%24.tag_name&label=release&color=blue)](https://github.com/observium/snmpsim/releases/latest)
-[![Tests](https://github.com/observium/snmpsim/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/observium/snmpsim/actions/workflows/tests.yml)
-[![CI](https://github.com/observium/snmpsim/actions/workflows/build-test.yml/badge.svg?branch=master)](https://github.com/observium/snmpsim/actions/workflows/build-test.yml)
-[![Docs](https://github.com/observium/snmpsim/actions/workflows/docs.yml/badge.svg?branch=master)](https://observium.github.io/snmpsim/)
+[![Release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fobservium%2Fsnmpsim-ng%2Freleases%2Flatest&query=%24.tag_name&label=release&color=blue)](https://github.com/observium/snmpsim-ng/releases/latest)
+[![Tests](https://github.com/observium/snmpsim-ng/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/observium/snmpsim-ng/actions/workflows/tests.yml)
+[![CI](https://github.com/observium/snmpsim-ng/actions/workflows/build-test.yml/badge.svg?branch=master)](https://github.com/observium/snmpsim-ng/actions/workflows/build-test.yml)
+[![Docs](https://github.com/observium/snmpsim-ng/actions/workflows/docs.yml/badge.svg?branch=master)](https://observium.github.io/snmpsim-ng/)
 [![Python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.15%20%7C%20PyPy%203.11-blue?logo=python&logoColor=white)](#installation)
-[![License](https://img.shields.io/badge/license-BSD--2--Clause-blue)](LICENSE.txt)
+[![License](https://img.shields.io/badge/license-BSD--2--Clause-blue)](https://github.com/observium/snmpsim-ng/blob/master/LICENSE.txt)
 
 This is a pure-Python, open source and free implementation of SNMP agents simulator
-distributed under the 2-clause [BSD license](LICENSE.txt).
+distributed under the 2-clause [BSD license](https://github.com/observium/snmpsim-ng/blob/master/LICENSE.txt).
 
 > **snmpsim-ng** is a maintained line of snmpsim, the SNMP agent simulator, kept by the
 > developers of [Observium](https://www.observium.org/). It carries fixes for recordings that
@@ -30,28 +30,28 @@ like one:
 * the next version here would have been `1.2.3`, the number the other line is most likely to
   give its own next release
 
-So it is distributed as `snmpsim-ng` and numbered by the calendar, `YYYY.M.N`, which sorts
-above any `1.x` or `2.x`. The Python module and the `snmpsim-*` commands keep their names, so
-scripts and recordings work unchanged.
+So it is distributed as `snmpsim-ng`, from a repository of the same name, and numbered by the
+calendar, `YYYY.M.N`, which sorts above any `1.x` or `2.x`. The Python module and the
+`snmpsim-*` commands keep their names, so scripts and recordings work unchanged.
 
 ## What snmpsim-ng adds
 
-Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 117 changes.
+Compared with snmpsim 1.2.2, the release it was forked from, snmpsim-ng carries 120 changes.
 Most of them are fixes: for what stopped working when pysnmp 7 renamed and reworked its API,
-and for what never worked. Every change is described in [CHANGES.rst](CHANGES.rst), also
-published as the [changelog](https://observium.github.io/snmpsim/changelog.html) of the
+and for what never worked. Every change is described in [CHANGES.rst](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst), also
+published as the [changelog](https://observium.github.io/snmpsim-ng/changelog.html) of the
 documentation, and in the notes of each release. What answers differently from snmpsim 1.2.2
-is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim/migrating.html).
+is collected in [Migrating from snmpsim](https://observium.github.io/snmpsim-ng/migrating.html).
 
-| Area | [2026.11](https://github.com/observium/snmpsim/releases) | [2026.12.0](https://github.com/observium/snmpsim/releases/tag/2026.12.0) | [2026.12.1](https://github.com/observium/snmpsim/releases/tag/2026.12.1) | Total |
-|---|--:|--:|--:|--:|
-| Command responders | 39 | 0 | 0 | **39** |
-| Recording tools | 11 | 0 | 0 | **11** |
-| Data files and conversion | 16 | 0 | 1 | **17** |
-| Variation modules | 17 | 1 | 5 | **23** |
-| Python, platforms and packaging | 18 | 0 | 0 | **18** |
-| Documentation | 9 | 0 | 0 | **9** |
-| **All** | **110** | **1** | **6** | **117** |
+| Area | [2026.11](https://github.com/observium/snmpsim-ng/releases) | [2026.12.0](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.0) | [2026.12.1](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.1) | [next](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst) | Total |
+|---|--:|--:|--:|--:|--:|
+| Command responders | 39 | 0 | 0 | 0 | **39** |
+| Recording tools | 11 | 0 | 0 | 0 | **11** |
+| Data files and conversion | 16 | 0 | 1 | 0 | **17** |
+| Variation modules | 17 | 1 | 5 | 0 | **23** |
+| Python, platforms and packaging | 18 | 0 | 0 | 2 | **20** |
+| Documentation | 9 | 0 | 0 | 1 | **10** |
+| **All** | **110** | **1** | **6** | **3** | **120** |
 
 Among them:
 
@@ -71,21 +71,24 @@ Among them:
 * **Python, platforms and packaging:** Python 3.10 to 3.15 in CI on Linux and Windows, 3.10
   and 3.15 on macOS for releases, PyPy 3.11, Windows search paths, the `snmpsim-ng` name and
   calendar versions, dependencies declared
-* **Documentation:** [a site of its own](https://observium.github.io/snmpsim/) describing what
+* **Documentation:** [a site of its own](https://observium.github.io/snmpsim-ng/) describing what
   snmpsim-ng does, the options of every command
 
 | Release | Date | Changes | Details |
 |---|---|--:|---|
-| 2026.12.1 | Dec 6, 2026 | 6 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.12.1), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-12-1-released-on-dec-6-2026) |
-| 2026.12.0 | Dec 6, 2026 | 1 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.12.0), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-12-0-released-on-dec-6-2026) |
-| 2026.11.7 | Dec 6, 2026 | 10 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.7), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-7-released-on-dec-6-2026) |
-| 2026.11.6 | Nov 18, 2026 | 8 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.6), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-6-released-on-nov-18-2026) |
-| 2026.11.5 | Nov 17, 2026 | 8 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.5), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-5-released-on-nov-17-2026) |
-| 2026.11.4 | Nov 17, 2026 | 6 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.4), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-4-released-on-nov-17-2026) |
-| 2026.11.3 | Nov 16, 2026 | 7 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.3), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-3-released-on-nov-16-2026) |
-| 2026.11.2 | Nov 16, 2026 | 24 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.2), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-2-released-on-nov-16-2026) |
-| 2026.11.1 | Nov 15, 2026 | 22 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.1), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-1-released-on-nov-15-2026) |
-| 2026.11.0 | Nov 15, 2026 | 25 | [release notes](https://github.com/observium/snmpsim/releases/tag/2026.11.0), [changelog](https://observium.github.io/snmpsim/changelog.html#revision-2026-11-0-released-on-nov-15-2026) |
+| 2026.12.1 | Dec 6, 2026 | 6 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.1), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-12-1-released-on-dec-6-2026) |
+| 2026.12.0 | Dec 6, 2026 | 1 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.12.0), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-12-0-released-on-dec-6-2026) |
+| 2026.11.7 | Dec 6, 2026 | 10 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.7), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-7-released-on-dec-6-2026) |
+| 2026.11.6 | Nov 18, 2026 | 8 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.6), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-6-released-on-nov-18-2026) |
+| 2026.11.5 | Nov 17, 2026 | 8 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.5), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-5-released-on-nov-17-2026) |
+| 2026.11.4 | Nov 17, 2026 | 6 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.4), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-4-released-on-nov-17-2026) |
+| 2026.11.3 | Nov 16, 2026 | 7 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.3), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-3-released-on-nov-16-2026) |
+| 2026.11.2 | Nov 16, 2026 | 24 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.2), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-2-released-on-nov-16-2026) |
+| 2026.11.1 | Nov 15, 2026 | 22 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.1), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-1-released-on-nov-15-2026) |
+| 2026.11.0 | Nov 15, 2026 | 25 | [release notes](https://github.com/observium/snmpsim-ng/releases/tag/2026.11.0), [changelog](https://observium.github.io/snmpsim-ng/changelog.html#revision-2026-11-0-released-on-nov-15-2026) |
+
+"next" counts what is on `master` and not released yet: the topmost section of
+[CHANGES.rst](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst).
 
 ## The original author
 
@@ -127,29 +130,29 @@ Python 3.10 or newer is required, CPython or PyPy - see [On PyPy](#on-pypy).
 
 ### From a release
 
-Releases are published on the [Releases](https://github.com/observium/snmpsim/releases) page,
+Releases are published on the [Releases](https://github.com/observium/snmpsim-ng/releases) page,
 each with a wheel and a source archive and tagged with its version. Install the current one
 with `pipx`, which keeps the simulator in an environment of its own and puts its commands on
 your `PATH`:
 
 ```bash
-pipx install "git+https://github.com/observium/snmpsim.git@2026.12.1"
+pipx install "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 or from the release's wheel, without git:
 
 ```bash
-pipx install https://github.com/observium/snmpsim/releases/download/2026.12.1/snmpsim_ng-2026.12.1-py3-none-any.whl
+pipx install https://github.com/observium/snmpsim-ng/releases/download/2026.12.1/snmpsim_ng-2026.12.1-py3-none-any.whl
 ```
 
 With `pip`, into the environment of your choice, or as a `uv` tool, the same specifiers work:
 
 ```bash
-pip install "git+https://github.com/observium/snmpsim.git@2026.12.1"
+pip install "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 ```bash
-uv tool install "git+https://github.com/observium/snmpsim.git@2026.12.1"
+uv tool install "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 Replace `2026.12.1` with the release you want. snmpsim-ng is not on PyPI yet, and
@@ -164,13 +167,13 @@ as many requests per second as CPython does (see [Performance](#performance)); t
 passes on it, and CI runs it there. `uv` fetches PyPy by itself:
 
 ```bash
-uv tool install --python pypy3.11 "git+https://github.com/observium/snmpsim.git@2026.12.1"
+uv tool install --python pypy3.11 "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 `pipx` takes a PyPy that is installed already, by name or path:
 
 ```bash
-pipx install --python pypy3.11 "git+https://github.com/observium/snmpsim.git@2026.12.1"
+pipx install --python pypy3.11 "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 Install the gdbm library before PyPy (`brew install gdbm` on macOS; most Linux systems have
@@ -189,10 +192,10 @@ gdbm.
 ### The development version
 
 `master` carries what is going into the next release; see the topmost section of
-[CHANGES.rst](CHANGES.rst). Install it by naming the branch instead of a release:
+[CHANGES.rst](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst). Install it by naming the branch instead of a release:
 
 ```bash
-pipx install "git+https://github.com/observium/snmpsim.git@master"
+pipx install "git+https://github.com/observium/snmpsim-ng.git@master"
 ```
 
 Any commit works the same way, for example `@8c804dc`.
@@ -205,15 +208,15 @@ replace what is there" - in the commands below, put the release you are moving t
 `2026.12.1`; a wheel URL takes `--force` the same way:
 
 ```bash
-pipx install --force "git+https://github.com/observium/snmpsim.git@2026.12.1"
+pipx install --force "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 ```bash
-pip install --upgrade --force-reinstall "git+https://github.com/observium/snmpsim.git@2026.12.1"
+pip install --upgrade --force-reinstall "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 ```bash
-uv tool install --force "git+https://github.com/observium/snmpsim.git@2026.12.1"
+uv tool install --force "git+https://github.com/observium/snmpsim-ng.git@2026.12.1"
 ```
 
 `pipx` keeps packages added with `pipx inject` across a `--force` reinstall, and dependencies
@@ -252,7 +255,7 @@ it indexed at startup.
 ### For development
 
 ```bash
-git clone https://github.com/observium/snmpsim.git
+git clone https://github.com/observium/snmpsim-ng.git
 ```
 
 Install the package in editable mode along with its test dependencies:
@@ -281,7 +284,7 @@ was fine.
 
 ## Performance
 
-Measured with [`scripts/bench_responder.py`](scripts/bench_responder.py) on one recording of
+Measured with [`scripts/bench_responder.py`](https://github.com/observium/snmpsim-ng/blob/master/scripts/bench_responder.py) on one recording of
 a cable modem termination system, 188 MB with 3.29 million records, served by one process on
 an Apple M3 Max: net-snmp's `snmpbulkwalk -Cr25` over the whole recording and `snmpwalk`
 (one GETNEXT per OID) over its `.1.3.6.1.2.1.2` subtree, 27 thousand OIDs.
@@ -421,11 +424,11 @@ key-value stores and other sources of information.
 
 ## Documentation
 
-The documentation is published at <https://observium.github.io/snmpsim/>: a quick start,
+The documentation is published at <https://observium.github.io/snmpsim-ng/>: a quick start,
 the command reference, the variation modules, a page on moving over
-from `snmpsim`, and the changelog. It is built from [docs/source](docs/source) on `master`
+from `snmpsim`, and the changelog. It is built from [docs/source](https://github.com/observium/snmpsim-ng/tree/master/docs/source) on `master`
 each time the documentation changes there, so it describes `master` - where an option is
-newer than the release you run, [CHANGES.rst](CHANGES.rst) says which release brought it,
+newer than the release you run, [CHANGES.rst](https://github.com/observium/snmpsim-ng/blob/master/CHANGES.rst) says which release brought it,
 and each command's `--help` lists what the installed version has.
 
 ## Who maintains this
@@ -439,7 +442,7 @@ into.
 So questions about snmpsim-ng, about `.snmprec` recordings, or about simulating a device you
 are trying to monitor are welcome:
 
-* [open an issue](https://github.com/observium/snmpsim/issues) in this repository
+* [open an issue](https://github.com/observium/snmpsim-ng/issues) in this repository
 * ask on [Discord](https://discord.observium.cloud/), or through the other
   [Observium community channels](https://docs.observium.org/community/)
 * capturing a device so that it can be supported:

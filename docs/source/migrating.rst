@@ -62,7 +62,7 @@ and snmpsim-ng installed after that:
 
 .. parsed-literal::
 
-   $ pipx install "git+https://github.com/observium/snmpsim.git@\ |release|"
+   $ pipx install "git+https://github.com/observium/snmpsim-ng.git@\ |release|"
 
 ``pipx uninstall`` drops what was added to the environment with
 ``pipx inject`` as well. ``pysmi`` and ``cryptography``, which used to be
@@ -98,11 +98,11 @@ release, install it over the one that is there:
 
 .. parsed-literal::
 
-   $ pipx install --force "git+https://github.com/observium/snmpsim.git@\ |release|"
+   $ pipx install --force "git+https://github.com/observium/snmpsim-ng.git@\ |release|"
 
 .. parsed-literal::
 
-   $ pip install --upgrade --force-reinstall "git+https://github.com/observium/snmpsim.git@\ |release|"
+   $ pip install --upgrade --force-reinstall "git+https://github.com/observium/snmpsim-ng.git@\ |release|"
 
 What each release changed is in the :doc:`/changelog`.
 

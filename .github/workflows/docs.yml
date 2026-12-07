@@ -1,7 +1,7 @@
 name: Docs
 
 # Builds the documentation site and publishes it on GitHub Pages
-# (https://observium.github.io/snmpsim/). Pull requests only build it, so
+# (https://observium.github.io/snmpsim-ng/). Pull requests only build it, so
 # that a page which does not build is seen before it is merged.
 #
 # CHANGES.rst is left out of the paths: nearly every commit adds to it, and

@@ -73,7 +73,7 @@ snmpsim-ng is not on PyPI yet, so install it straight from git:
 
 .. code-block:: bash
 
-   $ pipx install "git+https://github.com/observium/snmpsim.git@master"
+   $ pipx install "git+https://github.com/observium/snmpsim-ng.git@master"
 
 ``pip install snmpsim`` fetches a different release line instead, which has
 only a few of the changes made here.

@@ -43,7 +43,7 @@ DESCRIPTION = (
     "SNMP simulation data validation tool. Reports every record whose value "
     "cannot be served to SNMP clients, along with the records the simulator "
     "has to repair before serving them. Online documentation at "
-    "https://www.pysnmp.com/snmpsim"
+    "https://observium.github.io/snmpsim-ng/"
 )
 
 

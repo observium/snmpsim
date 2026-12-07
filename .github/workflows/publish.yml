@@ -1,0 +1,77 @@
+name: Publish
+
+# Publishes a release on PyPI (https://pypi.org/project/snmpsim-ng/) when its
+# tag is pushed. There is no token to keep: PyPI trusts this workflow, by the
+# names of the repository, of this file and of the environment below, so none
+# of the three can change without changing the publisher on PyPI as well.
+#
+# A version on PyPI is for good: its files can be taken down, but never
+# uploaded again under the same number. So the tag has to be the version the
+# package says it is, and the wheel has to install and start, before anything
+# is uploaded. If the upload itself fails, run the failed job again.
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+
+      - name: Check the version against the tag
+        run: |
+          test -f "dist/snmpsim_ng-$GITHUB_REF_NAME-py3-none-any.whl"
+          test -f "dist/snmpsim_ng-$GITHUB_REF_NAME.tar.gz"
+
+      - name: Install the wheel and start it
+        # away from the checkout, whose snmpsim would be imported instead
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv venv
+          venv/bin/pip install "$GITHUB_WORKSPACE"/dist/*.whl
+          venv/bin/python -c 'import os, snmpsim; assert snmpsim.__version__ == os.environ["GITHUB_REF_NAME"], snmpsim.__version__'
+          for command in venv/bin/snmpsim-*; do "$command" --version; done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+
+    environment:
+      name: pypi
+      url: https://pypi.org/project/snmpsim-ng/
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
